@@ -105,7 +105,6 @@ export interface TapVietSettings {
   letterWidthMode: 'chuan' | 'tron-li';
   verticalBoldEvery: 0 | 4 | 5;
   snapVerticalMode: 'khong' | 'dau-mau' | 'net-khuyet';
-    hp001Join: boolean;
   /** Nối nét chữ theo chuẩn HP001 (ơ-i, o-n, y-ê...) */
   hp001Join: boolean;
 }
@@ -154,7 +153,6 @@ export interface TapToNetSettings {
 }
 
 export interface LuyenChuDepSettings {
-    hp001Join: boolean;
   mode: 'chu-nghieng' | 'chep-doan' | 'ren-toc-do';
   text: string;
   fontId: string;
