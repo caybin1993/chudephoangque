@@ -489,13 +489,21 @@ function computeTapVietLayout(settings: TapVietSettings) {
 
   const ascenderCells = Math.ceil(settings.letterHeightCells * 2.5);
   const descenderCells = Math.ceil(settings.letterHeightCells * 1.5);
+  const is1Ly = settings.letterHeightCells === 1;
   const bandCells = isFull
     ? settings.letterHeightCells === 2
       ? 8 // 20.16 mm -> 14 writing rows per A4 page (exact tapviet123 5 ô ly / cỡ nhỡ)
       : 4 // 10.08 mm -> 28 writing rows per A4 page (exact tapviet123 4 ô ly / cỡ nhỏ)
-    : settings.gridType === 'oly-5' && settings.letterHeightCells === 1
-    ? 5
+    : settings.gridType === 'oly-4' && is1Ly
+    ? 4 // Every row lands dead-on a bold 4-ô-ly horizontal line (r = 4, 8, 12...)
+    : settings.gridType === 'oly-5' && is1Ly
+    ? 5 // Every row lands dead-on a bold 5-ô-ly horizontal line (r = 5, 10, 15...)
+    : settings.gridType === 'oly-5' && settings.letterHeightCells === 2
+    ? 10 // Every row lands dead-on a bold 5-ô-ly horizontal line (r = 5, 15, 25...)
     : ascenderCells + descenderCells;
+
+  const extraBottomCells =
+    !isFull && (settings.gridType === 'oly-4' || settings.gridType === 'oly-5') && is1Ly ? 2 : 0;
 
   const bandHeight =
     settings.gridType === 'dong-ke' || settings.gridType === 'trang'
@@ -503,8 +511,8 @@ function computeTapVietLayout(settings: TapVietSettings) {
       : cellH * bandCells;
 
   const contentW = width - marginX * 2;
-  const firstPageH = height - marginY * 2 - headerH;
-  const nextPageH = height - marginY * 2;
+  const firstPageH = height - marginY * 2 - headerH - extraBottomCells * cellH;
+  const nextPageH = height - marginY * 2 - extraBottomCells * cellH;
   const firstPageBands = Math.max(
     1,
     Math.floor((firstPageH + 0.05) / bandHeight) - (isFull ? 1 : 0)
@@ -518,6 +526,10 @@ function computeTapVietLayout(settings: TapVietSettings) {
     ? settings.letterHeightCells === 2
       ? 8
       : 4
+    : settings.gridType === 'oly-4' && is1Ly
+    ? 4
+    : settings.gridType === 'oly-5'
+    ? 5
     : ascenderCells;
 
   return {
@@ -533,6 +545,7 @@ function computeTapVietLayout(settings: TapVietSettings) {
     cellH,
     bandCells,
     bandHeight,
+    extraBottomCells,
     firstPageBands,
     nextPageBands,
     baselineOffsetCells,
@@ -763,7 +776,9 @@ export const TapVietSvg: React.FC<{
           x: contentX,
           y: contentY,
           width: contentW,
-          height: L.isFull ? L.height - L.marginY * 2 - headerH : totalBands * L.bandHeight,
+          height: L.isFull
+            ? L.height - L.marginY * 2 - headerH
+            : totalBands * L.bandHeight + L.extraBottomCells * L.cellH,
           cellSize: L.cellW,
           cellHeight: L.cellH,
           boldEvery: L.isFull
@@ -879,7 +894,11 @@ export const TapVietSvg: React.FC<{
             x={contentX}
             y={contentY}
             width={contentW}
-            height={L.isFull ? L.height - L.marginY * 2 - headerH : totalBands * L.bandHeight}
+            height={
+              L.isFull
+                ? L.height - L.marginY * 2 - headerH
+                : totalBands * L.bandHeight + L.extraBottomCells * L.cellH
+            }
           />
         </clipPath>
       </defs>
