@@ -208,10 +208,24 @@ function transformWord(word: string): string {
       continue;
     }
 
-    // r before e, ê -> 962 (or 923 after t); r before other vowels -> 479
+    // Check 2-letter pre-joined 'tr' before e / ê (923 is the combined 'tr' ligature!)
+    if (
+      !cur.isCap &&
+      cur.base === 't' &&
+      i + 2 < chars.length &&
+      !infos[i + 1].isCap &&
+      infos[i + 1].base === 'r' &&
+      E_GROUP.has(infos[i + 2].base)
+    ) {
+      out.push(fromCodes(923));
+      i += 1;
+      continue;
+    }
+
+    // r before e, ê -> 962; standalone/initial r before other vowels -> 479
     if (!cur.isCap && cur.base === 'r') {
-      if (next && E_GROUP.has(next.base)) {
-        out.push(fromCodes(prev && prev.base === 't' ? 923 : 962));
+      if (next && E_GROUP.has(next.base) && !(prev && prev.base === 't')) {
+        out.push(fromCodes(962));
         continue;
       }
       if (!prev || (prev.base === 't' && prev.isCap)) {
