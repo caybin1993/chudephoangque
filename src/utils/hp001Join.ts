@@ -114,7 +114,10 @@ const CONS_BEFORE_E: Record<string, number> = {
 // o before e (all 6 tones verified present in HP001_4_hang & HP001_5_hang)
 const O_BEFORE_E: number[] = [966, 319, 320, 356, 366, 367];
 
-// ê after y / Y (all 6 tones: 472..477)
+// e after consonants (m, n, k, l, d, đ, t, x, r, h, c, p, g, b, v) -> short clean entry without crossing tail
+const E_AFTER_CONS: number[] = [970, 271, 280, 983, 984, 283];
+
+// ê after y / Y or consonants (all 6 tones: 472..477)
 const E_HAT_AFTER_Y: number[] = [472, 473, 474, 475, 476, 477];
 
 function transformWord(word: string): string {
@@ -186,12 +189,6 @@ function transformWord(word: string): string {
       }
     }
 
-    // High-curved e after b / v (level tone e)
-    if (!cur.isCap && cur.base === 'e' && cur.tone === 0 && prev && (prev.base === 'b' || prev.base === 'v')) {
-      out.push(fromCodes(925));
-      continue;
-    }
-
     // y / Y before ê -> joined y (912 word-initial, 911 after consonant, 972 uppercase Y)
     if (cur.base === 'y' && cur.tone === 0 && next && next.base === 'ê') {
       if (cur.isCap) {
@@ -201,6 +198,18 @@ function transformWord(word: string): string {
       } else {
         out.push(fromCodes(911));
       }
+      continue;
+    }
+
+    // e / é / è / ẻ / ẽ / ẹ after consonants -> smooth joined e (970, 271, 280, 983, 984, 283)
+    // Eliminates the protruding bottom-left tick in mèo, mẹ, đẹp, kẹo, bé, vẽ...
+    if (
+      !cur.isCap &&
+      cur.base === 'e' &&
+      prev &&
+      ['m', 'n', 'k', 'l', 'd', 'đ', 't', 'x', 'r', 'h', 'c', 'p', 'g', 'b', 'v'].includes(prev.base)
+    ) {
+      out.push(fromCodes(E_AFTER_CONS[cur.tone]));
       continue;
     }
 
