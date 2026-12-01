@@ -67,9 +67,8 @@ const LIGATURES_3: Record<string, number> = {
 
 // 2-char pre-joined ligatures (verified directly in HP001_4_hang_normal.ttf)
 const LIGATURES_2: Record<string, number> = {
-  // ơ-i / o-i / ô-i (note: 256,257,264,265,266 are ói,òi,ỏi,õi,ọi without horn;
-  // toned ới,ời,ởi,ỡi,ợi use genuine ớ/ờ/ở/ỡ/ợ + high-tail dotted i (321) below so the ơ horn is always preserved!)
-  ơi: 928,
+  // ơ-i / o-i / ô-i
+  ơi: 928, ới: 414, ời: 415,
   oi: 929, ói: 256, òi: 257, ỏi: 264, õi: 265, ọi: 266,
   ôi: 267, ối: 274, ồi: 275, ổi: 276, ỗi: 277, ội: 278,
 
