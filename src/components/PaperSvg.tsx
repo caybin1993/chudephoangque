@@ -1895,10 +1895,11 @@ export const LuyenChuDepSvg: React.FC<{
   const letterCells = settings.gridType === 'oly-5' ? 2 : 1; // 4 ô ly -> 1 ô, 5 ô ly -> 2 ô
   const cell = settings.cellSizeMm;
   const pitchCells = settings.gridType === 'oly-5' ? 10 : 4;
-  const baselineOffsetCells = settings.gridType === 'oly-5' ? 5 : 3;
+  const baselineOffsetCells = settings.gridType === 'oly-5' ? 5 : 4; // Always lands dead-on a bold horizontal line!
+  const extraBottomCells = settings.gridType === 'oly-5' ? 0 : 2; // Space for descenders below last baseline
   const bandH = cell * pitchCells;
-  const totalBands = Math.max(1, Math.floor(h / bandH));
-  const gridH = totalBands * bandH;
+  const totalBands = Math.max(1, Math.floor((h - extraBottomCells * cell) / bandH));
+  const gridH = totalBands * bandH + extraBottomCells * cell;
   const fontFamily = getFontFamily(settings.fontId);
   const fontSize = getFontSizeForCells(settings.fontId, cell, letterCells);
   const xHeightMm = cell * letterCells;
