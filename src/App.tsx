@@ -1,14 +1,17 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
+  Award,
   BookMarked,
   BookOpen,
+  Clock,
   Download,
+  ExternalLink,
   Feather,
   Grid,
   Home,
-  Languages,
   MapPin,
+  MessageCircle,
   Minus,
   PenTool,
   Phone,
@@ -60,10 +63,11 @@ import { BaiTapControls } from './components/BaiTapPanel';
 import { LESSONS_157, WritingLesson } from './data/lessons157';
 import { exportSvgsToPdf, triggerNativePrint } from './utils/exportPdf';
 
-type GradeFilter = 'all' | 'mam-non' | 'tieu-hoc' | 'thcs' | 'tieng-anh';
+type GradeFilter = 'all' | 'mam-non' | 'tieu-hoc' | 'thcs';
+type AppView = 'home' | 'lien-he' | ToolId;
 
 interface ToolCardMeta {
-  id: ToolId;
+  id: Exclude<AppView, 'home'>;
   title: string;
   shortTitle: string;
   grade: string;
@@ -147,21 +151,21 @@ const TOOLS: ToolCardMeta[] = [
     icon: <Feather size={20} />,
   },
   {
-    id: 'tieng-anh',
-    title: 'Phiếu tập viết Tiếng Anh',
-    shortTitle: 'Tiếng Anh 4 dòng',
-    grade: 'Tiểu học – THCS',
-    categories: ['all', 'tieu-hoc', 'thcs', 'tieng-anh'],
-    desc: 'Giấy kẻ ngang 4 dòng chuẩn luyện chữ Tiếng Anh (5–8 mm) có sẵn bộ từ vựng Alphabet, Greetings, Animals, Colors, School để in ngay.',
-    shadowColor: '#7c3aed',
-    stripBg: '#f5f3ff',
-    iconBg: '#ede9fe',
-    iconColor: '#6d28d9',
-    icon: <Languages size={20} />,
+    id: 'lien-he',
+    title: 'Liên hệ & Đăng ký học',
+    shortTitle: 'Liên hệ',
+    grade: 'Cô Lụa • Quảng Ninh',
+    categories: ['all', 'mam-non', 'tieu-hoc', 'thcs'],
+    desc: 'Thông tin địa chỉ lớp luyện chữ đẹp Cô Lụa tại Hoàng Quế, Quảng Ninh, số điện thoại Zalo và trang Facebook chính thức hỗ trợ giáo viên & phụ huynh.',
+    shadowColor: '#006b54',
+    stripBg: '#f0fdf4',
+    iconBg: '#d1fae5',
+    iconColor: '#006b54',
+    icon: <Phone size={20} />,
   },
 ];
 
-const MiniToolPreview: React.FC<{ id: ToolId }> = ({ id }) => {
+const MiniToolPreview: React.FC<{ id: Exclude<AppView, 'home'> }> = ({ id }) => {
   if (id === 'bai-tap') {
     return (
       <svg viewBox="0 0 280 86" fill="none" aria-hidden="true">
@@ -373,18 +377,23 @@ const MiniToolPreview: React.FC<{ id: ToolId }> = ({ id }) => {
   return (
     <svg viewBox="0 0 280 86" fill="none" aria-hidden="true">
       <rect width="280" height="86" fill="#ffffff" />
-      <line x1="12" y1="16" x2="268" y2="16" stroke="#3b82f6" strokeWidth="0.8" strokeOpacity="0.55" />
-      <line x1="12" y1="34" x2="268" y2="34" stroke="#3b82f6" strokeWidth="0.8" strokeDasharray="4 3" strokeOpacity="0.6" />
-      <line x1="12" y1="54" x2="268" y2="54" stroke="#ef4444" strokeWidth="1.2" strokeOpacity="0.72" />
-      <line x1="12" y1="72" x2="268" y2="72" stroke="#3b82f6" strokeWidth="0.8" strokeOpacity="0.55" />
-      <text x="18" y="53" fontFamily="'Andika', sans-serif" fontSize="26" fill="#1e293b">
-        Hello!
+      <rect x="0" y="0" width="280" height="26" fill="#e6f5f0" />
+      <text x="14" y="17" fontFamily="'Inter', sans-serif" fontSize="10" fontWeight="700" fill="#006b54">
+        LUYENCHUDEPHOANGQUE.COM
       </text>
-      <text x="104" y="53" fontFamily="'Andika', sans-serif" fontSize="26" fill="#1e293b" fillOpacity="0.28">
-        Hello!
+      <circle cx="24" cy="44" r="9" fill="#d1fae5" />
+      <text x="24" y="48" textAnchor="middle" fontSize="10" fill="#006b54">
+        ☎
       </text>
-      <text x="190" y="53" fontFamily="'Andika', sans-serif" fontSize="26" fill="#1e293b" fillOpacity="0.14">
-        Hello!
+      <text x="40" y="47" fontFamily="'Inter', sans-serif" fontSize="12.5" fontWeight="700" fill="#0f172a">
+        0971.993.498 (Cô Lụa)
+      </text>
+      <circle cx="24" cy="68" r="9" fill="#dbeafe" />
+      <text x="24" y="72" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="10" fontWeight="700" fill="#1877f2">
+        f
+      </text>
+      <text x="40" y="71" fontFamily="'Inter', sans-serif" fontSize="10.5" fill="#475569">
+        Phường Hoàng Quế, TP.Quảng Ninh
       </text>
     </svg>
   );
@@ -421,7 +430,7 @@ function buildLessonSettings(lesson: WritingLesson, prev?: TapVietSettings): Tap
 }
 
 export default function App() {
-  const [activeView, setActiveView] = useState<'home' | ToolId>('home');
+  const [activeView, setActiveView] = useState<AppView>('home');
   const [gradeFilter, setGradeFilter] = useState<GradeFilter>('all');
   const [zoom, setZoom] = useState(100);
   const [exporting, setExporting] = useState(false);
@@ -519,7 +528,7 @@ export default function App() {
   const dims = getPaperDims(paperSize, orientation);
   const frameWidthPx = Math.round((dims.width / 210) * 860 * (zoom / 100));
 
-  const switchView = (next: 'home' | ToolId) => {
+  const switchView = (next: AppView) => {
     setActiveView(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -639,8 +648,8 @@ export default function App() {
                   </div>
                   <div className="hero-stat-divider" />
                   <div className="hero-stat-item">
-                    <strong>6</strong>
-                    <span>Bộ công cụ chuyên sâu</span>
+                    <strong>5</strong>
+                    <span>Bộ công cụ in phiếu</span>
                   </div>
                   <div className="hero-stat-divider" />
                   <div className="hero-stat-item">
@@ -756,7 +765,6 @@ export default function App() {
                   ['mam-non', 'Tiền tiểu học'],
                   ['tieu-hoc', 'Tiểu học'],
                   ['thcs', 'THCS'],
-                  ['tieng-anh', 'Tiếng Anh'],
                 ] as [GradeFilter, string][]
               ).map(([id, label]) => (
                 <button
@@ -893,6 +901,172 @@ export default function App() {
               </a>
             </div>
           </footer>
+        </main>
+      ) : activeView === 'lien-he' ? (
+        /* CONTACT PAGE VIEW */
+        <main key="lien-he" className="contact-container page-transition no-print">
+          <section className="contact-hero">
+            <div className="contact-hero-badge">
+              <Award size={14} />
+              LUYENCHUDEPHOANGQUE.COM
+            </div>
+            <h1 className="contact-title">Liên hệ — Chữ Đẹp Hoàng Quế</h1>
+            <p className="contact-subtitle">
+              Đồng hành cùng giáo viên, phụ huynh và học sinh rèn nét chữ đẹp mỗi ngày. Liên hệ
+              trực tiếp Cô Lụa để được tư vấn lớp luyện chữ đẹp hoặc hỗ trợ tạo phiếu tập viết.
+            </p>
+          </section>
+
+          <div className="contact-grid">
+            {/* Left: Direct Contact Info Cards */}
+            <div className="contact-cards-col">
+              <div className="contact-info-card">
+                <div className="contact-icon-wrap contact-icon-teal">
+                  <Phone size={22} />
+                </div>
+                <div className="contact-info-body">
+                  <div className="contact-info-label">Số điện thoại / Zalo</div>
+                  <a href="tel:0971993498" className="contact-info-value">
+                    0971.993.498 <span className="contact-person">(Cô Lụa)</span>
+                  </a>
+                  <p className="contact-info-note">
+                    Tư vấn lịch học, rèn chữ tiền tiểu học – tiểu học và hỗ trợ thầy cô sử dụng web.
+                  </p>
+                  <div className="contact-btn-row">
+                    <a href="tel:0971993498" className="contact-action-btn contact-btn-primary">
+                      <Phone size={15} />
+                      Gọi ngay
+                    </a>
+                    <a
+                      href="https://zalo.me/0971993498"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="contact-action-btn contact-btn-zalo"
+                    >
+                      <MessageCircle size={15} />
+                      Nhắn Zalo
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div className="contact-info-card">
+                <div className="contact-icon-wrap contact-icon-amber">
+                  <MapPin size={22} />
+                </div>
+                <div className="contact-info-body">
+                  <div className="contact-info-label">Địa chỉ lớp luyện chữ</div>
+                  <div className="contact-info-value">
+                    Khu phố Yên Dưỡng ( Vĩnh Thái cũ), phường Hoàng Quế, TP.Quảng Ninh
+                  </div>
+                  <p className="contact-info-note">
+                    Không gian học tập thân thiện, chuẩn bàn ghế và ánh sáng cho các bé rèn tư thế
+                    ngồi & cầm bút đúng ngay từ đầu.
+                  </p>
+                  <div className="contact-btn-row">
+                    <a
+                      href="https://www.google.com/maps/search/?api=1&query=Ho%C3%A0ng+Qu%E1%BA%BF+Qu%E1%BA%A3ng+Ninh"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="contact-action-btn contact-btn-outline"
+                    >
+                      <MapPin size={15} />
+                      Xem bản đồ
+                      <ExternalLink size={13} />
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div className="contact-info-card">
+                <div className="contact-icon-wrap contact-icon-fb">
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="12" fill="#1877F2" />
+                    <path
+                      d="M15.12 13.5L15.62 10.26H12.51V8.16C12.51 7.27 12.94 6.41 14.34 6.41H15.76V3.65C15.76 3.65 14.47 3.43 13.24 3.43C10.67 3.43 8.99 4.99 8.99 7.81V10.26H6.15V13.5H8.99V21.33C9.56 21.42 10.14 21.47 10.75 21.47C11.36 21.47 11.94 21.42 12.51 21.33V13.5H15.12Z"
+                      fill="#ffffff"
+                    />
+                  </svg>
+                </div>
+                <div className="contact-info-body">
+                  <div className="contact-info-label">Trang Facebook chính thức</div>
+                  <div className="contact-info-value">Facebook Cô Lụa — Chữ Đẹp Hoàng Quế</div>
+                  <p className="contact-info-note">
+                    Cập nhật thường xuyên bài viết học sinh, mẫu chữ đẹp và tài liệu luyện viết miễn
+                    phí cho phụ huynh.
+                  </p>
+                  <div className="contact-btn-row">
+                    <a
+                      href="https://www.facebook.com/lua.lethi.1690/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="contact-action-btn contact-btn-fb"
+                    >
+                      Mở Facebook Cô Lụa
+                      <ExternalLink size={14} />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Programs & Quick Launch */}
+            <aside className="contact-side-card">
+              <h3>Các lớp & hỗ trợ tại Chữ Đẹp Hoàng Quế</h3>
+              <ul className="contact-program-list">
+                <li>
+                  <span className="program-dot" />
+                  <div>
+                    <strong>Tiền tiểu học (chuẩn bị vào Lớp 1)</strong>
+                    <p>Rèn tư thế ngồi, cách cầm bút, làm quen nét cơ bản, chữ cái và số 0–9.</p>
+                  </div>
+                </li>
+                <li>
+                  <span className="program-dot" />
+                  <div>
+                    <strong>Rèn chữ đẹp Tiểu học (Lớp 1 – Lớp 5)</strong>
+                    <p>Chuẩn cỡ nhỡ 2 ly, hạ cỡ 1 ly, chữ đứng nét đều và chữ nghiêng chuẩn HP001.</p>
+                  </div>
+                </li>
+                <li>
+                  <span className="program-dot" />
+                  <div>
+                    <strong>Luyện chữ sáng tạo & rèn tốc độ viết</strong>
+                    <p>Phù hợp học sinh thi viết chữ đẹp và rèn trình bày vở sạch đẹp, viết nhanh.</p>
+                  </div>
+                </li>
+                <li>
+                  <span className="program-dot" />
+                  <div>
+                    <strong>Tạo phiếu tập viết trực tuyến</strong>
+                    <p>Giáo viên & phụ huynh tự tạo và in phiếu miễn phí ngay trên website.</p>
+                  </div>
+                </li>
+              </ul>
+
+              <div className="contact-hours-box">
+                <Clock size={16} />
+                <span>Hỗ trợ tư vấn & tiếp nhận đăng ký học tất cả các ngày trong tuần.</span>
+              </div>
+
+              <button
+                type="button"
+                className="btn-primary contact-cta-btn"
+                onClick={() => switchView('tap-viet')}
+              >
+                <PenTool size={16} />
+                Quay lại tạo phiếu tập viết ngay
+                <ArrowRight size={15} />
+              </button>
+            </aside>
+          </div>
         </main>
       ) : (
         /* WORKSPACE VIEW */
