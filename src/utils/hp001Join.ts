@@ -105,17 +105,10 @@ const LIGATURES_2: Record<string, number> = {
   oă: 281, oắ: 307, oằ: 380, oẳ: 383, oẵ: 395, oặ: 480,
 };
 
-// Consonants before e / ê
+// Consonants before e / ê (only b has a distinct clean variant in HP001_4_hang/5_hang;
+// 917/918/921 are top-left-tail variants for m/n/t AFTER o/ô/ơ, not before e/ê!)
 const CONS_BEFORE_E: Record<string, number> = {
   b: 967,
-  d: 910,
-  đ: 913,
-  k: 915,
-  l: 916,
-  m: 917,
-  n: 918,
-  t: 921,
-  x: 922,
 };
 
 // ê after y / Y (all 6 tones: 472..477)
