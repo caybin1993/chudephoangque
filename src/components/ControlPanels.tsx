@@ -1168,35 +1168,85 @@ export const LuyenChuDepControls: React.FC<{
   const set = <K extends keyof LuyenChuDepSettings>(k: K, v: LuyenChuDepSettings[K]) =>
     onChange({ ...settings, [k]: v });
 
+  const DEFAULT_TEXTS: Record<LuyenChuDepSettings['mode'], string> = {
+    'chu-nghieng': 'Học sinh chăm chỉ\nViết chữ đẹp mỗi ngày',
+    'chep-doan':
+      'Hôm nay em đi học. Trời nắng đẹp, mẹ dắt em đến trường. Em chào cô giáo và các bạn.',
+    'ren-toc-do':
+      'Hôm nay em đi học. Trời nắng đẹp, mẹ dắt em đến trường. Em chào cô giáo và các bạn. Buổi sáng, sân trường đầy tiếng cười.',
+  };
+
+  const DEFAULT_TITLES: Record<LuyenChuDepSettings['mode'], string> = {
+    'chu-nghieng': 'PHIẾU LUYỆN CHỮ NGHIÊNG',
+    'chep-doan': 'PHIẾU CHÉP ĐOẠN VĂN',
+    'ren-toc-do': 'PHIẾU RÈN TỐC ĐỘ VIẾT',
+  };
+
+  const MODE_HINTS: Record<LuyenChuDepSettings['mode'], string> = {
+    'chu-nghieng':
+      'Mỗi dòng là một mẫu: một hàng chữ đậm, một hàng chữ mờ để bé tô theo và một hàng trống tự viết.',
+    'chep-doan':
+      'Gõ cả đoạn: có chữ mẫu, bên dưới là hàng trống để bé chép lại. Dòng đầu mỗi đoạn tự thụt vào.',
+    'ren-toc-do':
+      'Giống bài chép đoạn, thêm bảng theo dõi 5 lần viết để bé ghi thời gian và số chữ mỗi phút.',
+  };
+
+  const handleModeChange = (nextMode: LuyenChuDepSettings['mode']) => {
+    const isUsingDefaultText = Object.values(DEFAULT_TEXTS).includes(settings.text.trim());
+    const isUsingDefaultTitle = Object.values(DEFAULT_TITLES).includes(settings.title.trim());
+    onChange({
+      ...settings,
+      mode: nextMode,
+      text: isUsingDefaultText ? DEFAULT_TEXTS[nextMode] : settings.text,
+      title: isUsingDefaultTitle ? DEFAULT_TITLES[nextMode] : settings.title,
+    });
+  };
+
   return (
     <>
       <div className="control-group">
-        <div className="group-label">1. Chế độ luyện viết</div>
-        <div className="pill-group">
-          {(
-            [
-              ['chu-nghieng', 'Chữ nghiêng'],
-              ['chep-doan', 'Chép đoạn'],
-              ['ren-toc-do', 'Rèn tốc độ'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={`pill-btn ${settings.mode === id ? 'active' : ''}`}
-              onClick={() => set('mode', id)}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="group-label">1. Nội dung</div>
+        <div>
+          <div className="field-label">Dạng bài</div>
+          <div className="pill-group">
+            {(
+              [
+                ['chu-nghieng', 'Chữ nghiêng'],
+                ['chep-doan', 'Chép đoạn'],
+                ['ren-toc-do', 'Rèn tốc độ'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={`pill-btn ${settings.mode === id ? 'active' : ''}`}
+                onClick={() => handleModeChange(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 6, lineHeight: 1.45 }}>
+            {MODE_HINTS[settings.mode]}
+          </div>
         </div>
 
-        <textarea
-          className="textarea-input"
-          value={settings.text}
-          onChange={(e) => set('text', e.target.value)}
-          placeholder="Nhập câu tục ngữ, khổ thơ hoặc đoạn văn..."
-        />
+        <div>
+          <div className="field-label">
+            {settings.mode === 'chu-nghieng' ? 'Chữ cần luyện' : 'Đoạn văn cần chép'}
+          </div>
+          <textarea
+            className="textarea-input"
+            rows={4}
+            value={settings.text}
+            onChange={(e) => set('text', e.target.value)}
+            placeholder={
+              settings.mode === 'chu-nghieng'
+                ? 'Mỗi dòng là một mẫu...'
+                : 'Nhập đoạn văn. Để 1 dòng trống để sang đoạn mới...'
+            }
+          />
+        </div>
 
         <div className="preset-row">
           {LUYEN_CHU_DEP_PRESETS.map((p) => (
@@ -1210,37 +1260,9 @@ export const LuyenChuDepControls: React.FC<{
             </button>
           ))}
         </div>
-      </div>
-
-      <div className="control-group">
-        <div className="group-label">2. Độ nghiêng & nét chữ</div>
-        <div>
-          <div className="field-label">Góc nghiêng chữ</div>
-          <div className="pill-group">
-            {[0, 15, 20, 25].map((ang) => (
-              <button
-                key={ang}
-                type="button"
-                className={`pill-btn ${settings.slantAngle === ang ? 'active' : ''}`}
-                onClick={() => set('slantAngle', ang)}
-              >
-                {ang === 0 ? 'Thẳng' : `${ang}°`}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <label className="checkbox-row">
-          <input
-            type="checkbox"
-            checked={settings.showSlantGuides}
-            onChange={(e) => set('showSlantGuides', e.target.checked)}
-          />
-          Hiện đường kẻ nghiêng căn thẳng hàng
-        </label>
 
         <div>
-          <div className="field-label">Kiểu chữ</div>
+          <div className="field-label">Font chữ</div>
           <select
             className="select-input"
             value={settings.fontId}
@@ -1264,37 +1286,40 @@ export const LuyenChuDepControls: React.FC<{
             Nối nét chữ theo chuẩn HP001 (ơ-i, o-n, y-ê…)
           </label>
         )}
-
-        <div className="pill-group">
-          {TRACE_STYLES.map((st) => (
-            <button
-              key={st.id}
-              type="button"
-              className={`pill-btn ${settings.traceStyle === st.id ? 'active' : ''}`}
-              onClick={() => set('traceStyle', st.id)}
-            >
-              {st.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="swatch-row">
-          {INK_COLORS.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              title={c.label}
-              className={`swatch-btn ${settings.inkColor === c.hex ? 'active' : ''}`}
-              style={{ backgroundColor: c.hex }}
-              onClick={() => set('inkColor', c.hex)}
-            />
-          ))}
-        </div>
       </div>
 
       <div className="control-group">
-        <div className="group-label">3. Ô ly & tiêu đề</div>
-        <div className="two-col">
+        <div className="group-label">2. Độ nghiêng và giấy</div>
+        <div>
+          <div className="field-label">Góc nghiêng</div>
+          <div className="pill-group">
+            {[15, 20, 25, 0].map((ang) => (
+              <button
+                key={ang}
+                type="button"
+                className={`pill-btn ${settings.slantAngle === ang ? 'active' : ''}`}
+                onClick={() => set('slantAngle', ang)}
+              >
+                {ang === 0 ? 'Thẳng' : `${ang}°`}
+              </button>
+            ))}
+          </div>
+          <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 5, lineHeight: 1.45 }}>
+            Khoảng 15° đến 25° so với phương thẳng đứng giúp nét chữ mềm mại và đều nhau.
+          </div>
+        </div>
+
+        <label className="checkbox-row">
+          <input
+            type="checkbox"
+            checked={settings.showSlantGuides}
+            onChange={(e) => set('showSlantGuides', e.target.checked)}
+          />
+          Hiện đường kẻ nghiêng để căn chữ
+        </label>
+
+        <div>
+          <div className="field-label">Loại vở</div>
           <div className="pill-group">
             {(['oly-4', 'oly-5'] as const).map((g) => (
               <button
@@ -1307,27 +1332,54 @@ export const LuyenChuDepControls: React.FC<{
               </button>
             ))}
           </div>
+          <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 5, lineHeight: 1.45 }}>
+            Vở 4 ô ly: chữ thường cao 1 ô, đường đậm mỗi 4 ô. Vở 5 ô ly: chữ cao 2 ô, đường đậm mỗi
+            5 ô.
+          </div>
+        </div>
+
+        <div>
+          <div className="field-label">Kích thước ô ly</div>
           <div className="pill-group">
-            {[2, 2.5, 3].map((sz) => (
+            {[2, 3, 4, 5, 6, 8].map((sz) => (
               <button
                 key={sz}
                 type="button"
                 className={`pill-btn ${settings.cellSizeMm === sz ? 'active' : ''}`}
                 onClick={() => set('cellSizeMm', sz)}
               >
-                {sz}mm
+                {sz} mm
               </button>
             ))}
           </div>
         </div>
 
+        <div>
+          <div className="field-label">Màu mực chữ</div>
+          <div className="swatch-row">
+            {INK_COLORS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                title={c.label}
+                className={`swatch-btn ${settings.inkColor === c.hex ? 'active' : ''}`}
+                style={{ backgroundColor: c.hex }}
+                onClick={() => set('inkColor', c.hex)}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="control-group">
+        <div className="group-label">3. Tiêu đề</div>
         <label className="checkbox-row">
           <input
             type="checkbox"
             checked={settings.showHeader}
             onChange={(e) => set('showHeader', e.target.checked)}
           />
-          Hiện tiêu đề & Họ tên
+          Thêm dòng Họ và tên / Lớp
         </label>
         {settings.showHeader && (
           <input
