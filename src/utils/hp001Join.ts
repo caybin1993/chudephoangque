@@ -219,14 +219,13 @@ function transformWord(word: string): string {
       continue;
     }
 
-    // ê after y / Y or consonants (k, n, m, t, x, r, d, đ, l, h) -> clean joined ê (472..477) without double-crossing tail
+    // ê after y / Y / u or consonants -> clean joined ê (472..477) without double-crossing tail
     if (
       !cur.isCap &&
       cur.base === 'ê' &&
       prev &&
-      ['y', 'k', 'n', 'm', 't', 'x', 'r', 'd', 'đ', 'l', 'h', 'p', 'c'].includes(prev.base) &&
-      next &&
-      ['m', 'n', 'u', 't', 'c', 'p'].includes(next.base)
+      ['y', 'u', 'k', 'n', 'm', 't', 'x', 'r', 'd', 'đ', 'l', 'h', 'p', 'c'].includes(prev.base) &&
+      (!next || ['m', 'n', 'u', 't', 'c', 'p'].includes(next.base))
     ) {
       out.push(fromCodes(E_HAT_AFTER_Y[cur.tone]));
       continue;

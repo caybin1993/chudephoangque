@@ -24,21 +24,27 @@ export function getPaperDims(paperSize: PaperSizeId, orientation: Orientation) {
 }
 
 /**
- * Renders HP001 text with subtle optical kerning so the ơ horn in ớ/ợ/ờ/ở/ỡ
- * never collides with a following 'c' (e.g. nước, được, bước, trước, thước).
+ * Renders HP001 text with optical kerning:
+ *  - Separates ớ/ợ/ờ/ở/ỡ horn from following 'c' (nước, được, bước, trước)
+ *  - Pulls joined 'u' (U+039C / 924) cleanly onto 'q' stem (quá, quê, quả, quen)
  */
 function renderHp001Content(text: string, fontSize: number, isHp001: boolean): React.ReactNode {
-  if (!isHp001 || !/[ớờởỡợ]c/i.test(text)) return text;
-  const parts = text.split(/(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])/);
-  return parts.map((part, idx) =>
-    idx === 0 ? (
-      <React.Fragment key={idx}>{part}</React.Fragment>
-    ) : (
-      <tspan key={idx} dx={fontSize * 0.06}>
+  if (!isHp001) return text;
+  const hasOc = /[ớờởỡợ]c/i.test(text);
+  const hasQu = /[qQ]\u039C/.test(text);
+  if (!hasOc && !hasQu) return text;
+
+  const parts = text.split(/(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])|(?<=[qQ])(?=\u039C)/);
+  return parts.map((part, idx) => {
+    if (idx === 0) return <React.Fragment key={idx}>{part}</React.Fragment>;
+    const isQuPart = part.startsWith('\u039C');
+    const dx = isQuPart ? -fontSize * 0.068 : fontSize * 0.06;
+    return (
+      <tspan key={idx} dx={dx}>
         {part}
       </tspan>
-    )
-  );
+    );
+  });
 }
 
 function getFontFamily(fontId: string): string {
