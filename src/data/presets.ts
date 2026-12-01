@@ -422,7 +422,6 @@ export const DEFAULT_TAP_VIET: TapVietSettings = {
   letterWidthMode: 'chuan',
   verticalBoldEvery: 4,
   snapVerticalMode: 'khong',
-  hp001Join: true,
 };
 
 export const DEFAULT_GIAY_O_LY: GiayOLySettings = {
@@ -481,27 +480,26 @@ export const DEFAULT_TAP_TO_NET: TapToNetSettings = {
 
 export const DEFAULT_LUYEN_CHU_DEP: LuyenChuDepSettings = {
   mode: 'chu-nghieng',
-  text: 'Học sinh chăm chỉ\nViết chữ đẹp mỗi ngày',
-  fontId: 'hp001-4-normal',
-  gridType: 'oly-4',
-  cellSizeMm: 5,
-  slantAngle: 15,
+  text: 'Nét chữ nết người\nCó công mài sắt, có ngày nên kim\nHọc ăn, học nói, học gói, học mở',
+  fontId: 'hp001-5-normal',
+  gridType: 'oly-5',
+  cellSizeMm: 2.5,
+  slantAngle: 20,
   showSlantGuides: true,
   traceStyle: 'to-mo',
-  traceOpacity: 30,
-  inkColor: '#0f172a',
-  gridColor: '#2f6fed',
-  gridOpacity: 36,
+  traceOpacity: 32,
+  inkColor: '#1d4ed8',
+  gridColor: '#2563eb',
+  gridOpacity: 38,
   boldFirstSample: true,
-  progressiveFade: false,
+  progressiveFade: true,
   linesPerSample: 2,
-  showRedMargin: false,
+  showRedMargin: true,
   showHeader: true,
-  title: 'PHIẾU LUYỆN CHỮ NGHIÊNG',
-  footerText: 'LUYENCHUDEPHOANGQUE.COM • Luyện chữ đẹp',
+  title: 'PHIẾU LUYỆN CHỮ ĐẸP — CHỮ NGHIÊNG',
+  footerText: 'CHỮ ĐẸP HOÀNG QUẾ • Luyện chữ đẹp',
   paperSize: 'A4',
-  marginMm: 12,
-  hp001Join: true,
+  marginMm: 14,
 };
 
 export const DEFAULT_TIENG_ANH: TiengAnhSettings = {
