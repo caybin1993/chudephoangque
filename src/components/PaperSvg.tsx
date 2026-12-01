@@ -24,22 +24,28 @@ export function getPaperDims(paperSize: PaperSizeId, orientation: Orientation) {
 }
 
 /**
- * Renders HP001 text with optical kerning:
+ * Renders HP001 text with per-font optical kerning:
  *  - Separates ớ/ợ/ờ/ở/ỡ horn from following 'c' (nước, được, bước, trước)
- *  - Pulls joined 'u' (960 / U+03C0) left by 0.48 ô so its diagonal entry tip
- *    touches the vertical stem of 'q' cleanly (matching hoclieu.app's quê/quá/quả)
+ *  - Compensates for the +180-unit right-sidebearing bug on 'q' in HP001 Bold
+ *    (HP001_4_hang_bold.ttf & HP001_5_hang_bold.ttf have q.rsb=+151 vs -29 in Normal),
+ *    so joined 'u' (960 / U+03C0) touches 'q' stem seamlessly in BOTH Normal and Bold
+ *    without crossing into 'q' oval in Normal or leaving a gap in Bold.
  */
-function renderHp001Content(text: string, fontSize: number, isHp001: boolean): React.ReactNode {
-  if (!isHp001) return text;
+function renderHp001Content(text: string, fontSize: number, fontId: string): React.ReactNode {
+  if (!fontId.startsWith('hp001-')) return text;
+  const isBoldHp001 = fontId === 'hp001-4-bold' || fontId === 'hp001-5-bold';
   const hasOc = /[ớờởỡợ]c/i.test(text);
-  const hasQu = /[qQ]\u03C0/.test(text);
+  const hasQu = isBoldHp001 && /[qQ]\u03C0/.test(text);
   if (!hasOc && !hasQu) return text;
 
-  const parts = text.split(/(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])|(?<=[qQ])(?=\u03C0)/);
+  const pattern = isBoldHp001
+    ? /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])|(?<=[qQ])(?=\u03C0)/
+    : /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])/;
+  const parts = text.split(pattern);
   return parts.map((part, idx) => {
     if (idx === 0) return <React.Fragment key={idx}>{part}</React.Fragment>;
-    const isQuPart = part.startsWith('\u03C0');
-    const dx = isQuPart ? -fontSize * 0.045 : fontSize * 0.06;
+    const isQuPart = isBoldHp001 && part.startsWith('\u03C0');
+    const dx = isQuPart ? -fontSize * 0.084 : fontSize * 0.06;
     return (
       <tspan key={idx} dx={dx}>
         {part}
@@ -960,7 +966,7 @@ export const TapVietSvg: React.FC<{
                     transform={widthTransform}
                     {...styleProps}
                   >
-                    {renderHp001Content(displayText, fontSize, settings.fontId.startsWith('hp001-'))}
+                    {renderHp001Content(displayText, fontSize, settings.fontId)}
                   </text>
                 );
               })}
@@ -1992,7 +1998,7 @@ export const LuyenChuDepSvg: React.FC<{
               transform={skewTransform}
               {...styleProps}
             >
-              {renderHp001Content(lcdText, fontSize, settings.fontId.startsWith('hp001-'))}
+              {renderHp001Content(lcdText, fontSize, settings.fontId)}
             </text>
           );
         })}
