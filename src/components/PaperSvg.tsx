@@ -807,13 +807,18 @@ export const TapVietSvg: React.FC<{
         </g>
       )}
 
-      {/* Baseline & Ascender Guide highlight */}
+      {/* Baseline (solid) & Height Guides (dashed, matching hoclieu.app/tap-viet-chu) */}
       {!L.isFull &&
         settings.showGuideLines &&
         settings.gridType !== 'trang' &&
         Array.from({ length: totalBands }).map((_, b) => {
           const baseY = contentY + b * L.bandHeight + L.baselineOffsetCells * L.cellH;
-          const xTopY = baseY - L.cellH * settings.letterHeightCells;
+          const xH = L.cellH * settings.letterHeightCells;
+          const xTopY = baseY - xH;
+          const ascY = baseY - xH * 2.5;
+          const descY = baseY + xH * 1.5;
+          const gridBottom = contentY + totalBands * L.bandHeight;
+          const dashOpacity = Math.min(0.7, (settings.gridOpacity / 100) * 1.35);
           return (
             <g key={`guide-${b}`}>
               <line
@@ -822,19 +827,46 @@ export const TapVietSvg: React.FC<{
                 x2={contentX + contentW}
                 y2={baseY}
                 stroke={settings.gridColor}
-                strokeWidth={0.46}
+                strokeWidth={0.42}
                 strokeOpacity={Math.min(0.9, (settings.gridOpacity / 100) * 1.75)}
               />
               {settings.gridType !== 'dong-ke' && (
-                <line
-                  x1={contentX}
-                  y1={xTopY}
-                  x2={contentX + contentW}
-                  y2={xTopY}
-                  stroke={settings.gridColor}
-                  strokeWidth={0.28}
-                  strokeOpacity={Math.min(0.68, (settings.gridOpacity / 100) * 1.25)}
-                />
+                <>
+                  <line
+                    x1={contentX}
+                    y1={xTopY}
+                    x2={contentX + contentW}
+                    y2={xTopY}
+                    stroke={settings.gridColor}
+                    strokeWidth={0.28}
+                    strokeOpacity={dashOpacity}
+                    strokeDasharray="1.4 1.2"
+                  />
+                  {ascY >= contentY && (
+                    <line
+                      x1={contentX}
+                      y1={ascY}
+                      x2={contentX + contentW}
+                      y2={ascY}
+                      stroke={settings.gridColor}
+                      strokeWidth={0.22}
+                      strokeOpacity={dashOpacity * 0.85}
+                      strokeDasharray="1.4 1.2"
+                    />
+                  )}
+                  {descY <= gridBottom && (
+                    <line
+                      x1={contentX}
+                      y1={descY}
+                      x2={contentX + contentW}
+                      y2={descY}
+                      stroke={settings.gridColor}
+                      strokeWidth={0.22}
+                      strokeOpacity={dashOpacity * 0.85}
+                      strokeDasharray="1.4 1.2"
+                    />
+                  )}
+                </>
               )}
             </g>
           );
