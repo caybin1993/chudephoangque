@@ -23,6 +23,24 @@ export function getPaperDims(paperSize: PaperSizeId, orientation: Orientation) {
     : { width: base.width, height: base.height };
 }
 
+/**
+ * Renders HP001 text with subtle optical kerning so the ơ horn in ớ/ợ/ờ/ở/ỡ
+ * never collides with a following 'c' (e.g. nước, được, bước, trước, thước).
+ */
+function renderHp001Content(text: string, fontSize: number, isHp001: boolean): React.ReactNode {
+  if (!isHp001 || !/[ớờởỡợ]c/i.test(text)) return text;
+  const parts = text.split(/(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])/);
+  return parts.map((part, idx) =>
+    idx === 0 ? (
+      <React.Fragment key={idx}>{part}</React.Fragment>
+    ) : (
+      <tspan key={idx} dx={fontSize * 0.06}>
+        {part}
+      </tspan>
+    )
+  );
+}
+
 function getFontFamily(fontId: string): string {
   return FONT_OPTIONS.find((f) => f.id === fontId)?.family || "'HP001 4 Hang Normal', 'Playwrite VN', cursive";
 }
@@ -935,7 +953,7 @@ export const TapVietSvg: React.FC<{
                     transform={widthTransform}
                     {...styleProps}
                   >
-                    {displayText}
+                    {renderHp001Content(displayText, fontSize, settings.fontId.startsWith('hp001-'))}
                   </text>
                 );
               })}
@@ -1967,7 +1985,7 @@ export const LuyenChuDepSvg: React.FC<{
               transform={skewTransform}
               {...styleProps}
             >
-              {lcdText}
+              {renderHp001Content(lcdText, fontSize, settings.fontId.startsWith('hp001-'))}
             </text>
           );
         })}
