@@ -603,38 +603,146 @@ export default function App() {
       {activeView === 'home' ? (
         <main key="home" className="home-container page-transition no-print">
           <section className="hero-banner">
-            <div className="hero-content">
-              <h1 className="hero-script">Bạn cần in giấy viết chữ gì hôm nay?</h1>
-              <p className="hero-desc">
-                Thiết kế phiếu tập viết tên bé, giấy 4 ô ly – 5 ô ly, tập tô nét cơ bản và luyện chữ
-                đẹp cho giáo viên, phụ huynh và học sinh. Xem trước trực tiếp, căn chuẩn từng ô ly
-                và xuất PDF sắc nét chỉ trong vài giây.
-              </p>
+            <div className="hero-grid">
+              <div className="hero-content">
+                <h1 className="hero-script">Bạn cần in giấy viết chữ gì hôm nay?</h1>
+                <p className="hero-desc">
+                  Thiết kế phiếu tập viết tên bé, giấy 4 ô ly – 5 ô ly, tập tô nét cơ bản và luyện
+                  chữ đẹp cho giáo viên, phụ huynh và học sinh. Xem trước trực tiếp, căn chuẩn từng
+                  ô ly và xuất PDF sắc nét chỉ trong vài giây.
+                </p>
 
-              <div className="hero-actions">
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => switchView('tap-viet')}
-                >
-                  <PenTool size={16} />
-                  Tạo phiếu tập viết ngay
-                  <ArrowRight size={15} />
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => switchView('giay-o-ly')}
-                >
-                  <Grid size={16} />
-                  In giấy ô ly trắng
-                </button>
+                <div className="hero-actions">
+                  <button
+                    type="button"
+                    className="btn-primary hero-cta-primary"
+                    onClick={() => switchView('tap-viet')}
+                  >
+                    <PenTool size={16} />
+                    Tạo phiếu tập viết ngay
+                    <ArrowRight size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary hero-cta-secondary"
+                    onClick={() => switchView('giay-o-ly')}
+                  >
+                    <Grid size={16} />
+                    In giấy ô ly trắng
+                  </button>
+                </div>
+
+                <div className="hero-stats">
+                  <div className="hero-stat-item">
+                    <strong>157</strong>
+                    <span>Bài luyện viết Lớp 1–5</span>
+                  </div>
+                  <div className="hero-stat-divider" />
+                  <div className="hero-stat-item">
+                    <strong>6</strong>
+                    <span>Bộ công cụ chuyên sâu</span>
+                  </div>
+                  <div className="hero-stat-divider" />
+                  <div className="hero-stat-item">
+                    <strong>A4 / A5</strong>
+                    <span>Xuất PDF sắc nét</span>
+                  </div>
+                </div>
               </div>
 
-              <div className="hero-chips">
-                <span className="hero-chip">✓ Chuẩn HP001 cỡ 2 ly & 1 ly</span>
-                <span className="hero-chip">✓ In hàng loạt theo danh sách tên lớp</span>
-                <span className="hero-chip">✓ Xuất PDF sắc nét & In trực tiếp</span>
+              <div
+                className="hero-visual"
+                onClick={() => switchView('tap-viet')}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') switchView('tap-viet');
+                }}
+                aria-label="Mở công cụ Tập viết chữ"
+              >
+                <div className="hero-paper-back" />
+                <div className="hero-paper-card">
+                  <div className="hero-paper-head">
+                    <span className="hero-paper-title">PHIẾU TẬP VIẾT CHỮ</span>
+                  </div>
+                  <svg
+                    viewBox="0 0 320 196"
+                    className="hero-paper-svg"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <rect width="320" height="196" fill="#ffffff" />
+                    {Array.from({ length: 14 }).map((_, i) => (
+                      <line
+                        key={`hh-${i}`}
+                        x1="0"
+                        y1={i * 14 + 6}
+                        x2="320"
+                        y2={i * 14 + 6}
+                        stroke="#2563eb"
+                        strokeWidth={i % 4 === 0 ? 1.05 : 0.38}
+                        strokeOpacity={i % 4 === 0 ? 0.65 : 0.28}
+                      />
+                    ))}
+                    {Array.from({ length: 23 }).map((_, i) => (
+                      <line
+                        key={`hv-${i}`}
+                        x1={i * 14 + 6}
+                        y1="6"
+                        x2={i * 14 + 6}
+                        y2="188"
+                        stroke="#2563eb"
+                        strokeWidth={i % 4 === 0 ? 0.85 : 0.35}
+                        strokeOpacity={i % 4 === 0 ? 0.45 : 0.24}
+                      />
+                    ))}
+                    <line
+                      x1="20"
+                      y1="6"
+                      x2="20"
+                      y2="188"
+                      stroke="#ef4444"
+                      strokeWidth="1.1"
+                      strokeOpacity="0.65"
+                    />
+                    <text
+                      x="28"
+                      y="62"
+                      fontFamily="'HP001 4 Hang Bold', cursive"
+                      fontSize="54"
+                      fill="#0f172a"
+                    >
+                      {joinHp001Text('Quê hương')}
+                    </text>
+                    <text
+                      x="28"
+                      y="118"
+                      fontFamily="'HP001 4 Hang Normal', cursive"
+                      fontSize="50"
+                      fill="#0f172a"
+                      fillOpacity="0.34"
+                    >
+                      {joinHp001Text('Quê hương')}
+                    </text>
+                    <text
+                      x="28"
+                      y="174"
+                      fontFamily="'HP001 4 Hang Normal', cursive"
+                      fontSize="44"
+                      fill="#006b54"
+                      fillOpacity="0.88"
+                    >
+                      {joinHp001Text('Con yêu mẹ')}
+                    </text>
+                  </svg>
+                </div>
+                <div className="hero-float-pill hero-float-top">
+                  <Sparkles size={13} />
+                  Nối nét chuẩn HP001
+                </div>
+                <div className="hero-float-pill hero-float-bottom">
+                  ✓ In hàng loạt theo danh sách lớp
+                </div>
               </div>
             </div>
           </section>
@@ -670,7 +778,6 @@ export default function App() {
                 type="button"
                 className="tool-card"
                 style={{
-                  boxShadow: `0 6px 0 ${tool.shadowColor}`,
                   animationDelay: `${idx * 45}ms`,
                 }}
                 onClick={() => switchView(tool.id)}
