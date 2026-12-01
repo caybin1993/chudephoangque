@@ -111,6 +111,9 @@ const CONS_BEFORE_E: Record<string, number> = {
   b: 967,
 };
 
+// o before e (all 6 tones verified present in HP001_4_hang & HP001_5_hang)
+const O_BEFORE_E: number[] = [966, 319, 320, 356, 366, 367];
+
 // ê after y / Y (all 6 tones: 472..477)
 const E_HAT_AFTER_Y: number[] = [472, 473, 474, 475, 476, 477];
 
@@ -149,6 +152,12 @@ function transformWord(word: string): string {
     const prev = i > 0 && isLetter(chars[i - 1]) ? infos[i - 1] : null;
     const next = i < chars.length - 1 && isLetter(chars[i + 1]) ? infos[i + 1] : null;
 
+    // o before e (khoe, khỏe, xòe, loe...) -> o with inner loop (966 / 319..367)
+    if (!cur.isCap && cur.base === 'o' && next && next.base === 'e') {
+      out.push(fromCodes(O_BEFORE_E[cur.tone]));
+      continue;
+    }
+
     // High top-left connecting tails after toned o / ô / ơ not covered by 2-letter ligatures (e.g. nói, gọi, hỏi)
     if (!cur.isCap && prev && O_GROUP.has(prev.base)) {
       if (cur.base === 'i' && cur.tone === 0 && !next) {
@@ -172,7 +181,7 @@ function transformWord(word: string): string {
         continue;
       }
       if (cur.base === 'e' && cur.tone === 0) {
-        out.push(fromCodes(925));
+        out.push(fromCodes(968)); // Clean e after o (966+968 for khoe, khỏe, xòe!)
         continue;
       }
     }
