@@ -1,7 +1,12 @@
 /**
- * HP001 Cursive Letter Joining (Nối nét chữ theo chuẩn HP001: y-ê, m-e, b-e, r-a...)
- * Tuned specifically for the installed HP001_4_hang & HP001_5_hang TrueType fonts
- * so every mapped glyph renders cleanly with zero corrupted or duplicate letters.
+ * HP001 Cursive Letter Joining (Nối nét chữ theo chuẩn HP001: ơ-i, o-n, y-ê...)
+ * Verified directly against the glyph table of HP001_4_hang_normal.ttf & HP001_5_hang_normal.ttf:
+ *   - Pre-joined ligatures: oa(926), oc(927), ơi(928), oi(929), ơt(931), ot(932), ơp(933), op(934),
+ *     ơm(935), om(936), ơn(937), on(938), ơu(939), oon(940), ơc(941), ooc(946), oóc(947),
+ *     ốc(976), ộc(977), ởm(981), ỡm(982)
+ *   - High top-left connecting tails after toned o/ô/ơ: i(956), n(918), m(917), t(921), u(943)
+ *   - High-curved e after b/v/o: e(925)
+ *   - y-ê joining: y(912/911/972) + ê(472..477)
  */
 
 type Tone = 0 | 1 | 2 | 3 | 4 | 5; // 0: ngang, 1: sắc, 2: huyền, 3: hỏi, 4: ngã, 5: nặng
@@ -54,9 +59,39 @@ function isLetter(ch: string): boolean {
 
 const fromCodes = (...codes: number[]) => String.fromCharCode(...codes);
 
+const O_GROUP = new Set(['o', 'ô', 'ơ']);
 const E_GROUP = new Set(['e', 'ê']);
 
-// Verified clean consonants before e / ê in HP001_4_hang & HP001_5_hang
+// 3-char pre-joined ligatures in HP001_4_hang / HP001_5_hang
+const LIGATURES_3: Record<string, number> = {
+  oon: 940,
+  ooc: 946,
+  oóc: 947,
+};
+
+// 2-char pre-joined ligatures in HP001_4_hang / HP001_5_hang
+const LIGATURES_2: Record<string, number> = {
+  oa: 926,
+  oc: 927,
+  ơi: 928,
+  oi: 929,
+  ơt: 931,
+  ot: 932,
+  ơp: 933,
+  op: 934,
+  ơm: 935,
+  om: 936,
+  ơn: 937,
+  on: 938,
+  ơu: 939,
+  ơc: 941,
+  ốc: 976,
+  ộc: 977,
+  ởm: 981,
+  ỡm: 982,
+};
+
+// Consonants before e / ê
 const CONS_BEFORE_E: Record<string, number> = {
   b: 967,
   d: 910,
@@ -69,7 +104,7 @@ const CONS_BEFORE_E: Record<string, number> = {
   x: 922,
 };
 
-// Verified clean ê after y / Y (all 6 tones: 472..477)
+// ê after y / Y (all 6 tones: 472..477)
 const E_HAT_AFTER_Y: number[] = [472, 473, 474, 475, 476, 477];
 
 function transformWord(word: string): string {
@@ -84,10 +119,64 @@ function transformWord(word: string): string {
       continue;
     }
 
+    // Check 3-letter pre-joined ligatures (lowercase)
+    if (i + 2 < chars.length && !cur.isCap && !infos[i + 1].isCap && !infos[i + 2].isCap) {
+      const tri = chars[i] + chars[i + 1] + chars[i + 2];
+      if (LIGATURES_3[tri]) {
+        out.push(fromCodes(LIGATURES_3[tri]));
+        i += 2;
+        continue;
+      }
+    }
+
+    // Check 2-letter pre-joined ligatures (lowercase: ơi, oi, on, ơn, om, ơm, ot, ơt, op, ơp, oc, ơc, oa, ốc, ộc, ởm, ỡm)
+    if (i + 1 < chars.length && !cur.isCap && !infos[i + 1].isCap) {
+      const pair = chars[i] + chars[i + 1];
+      if (LIGATURES_2[pair]) {
+        out.push(fromCodes(LIGATURES_2[pair]));
+        i += 1;
+        continue;
+      }
+    }
+
     const prev = i > 0 && isLetter(chars[i - 1]) ? infos[i - 1] : null;
     const next = i < chars.length - 1 && isLetter(chars[i + 1]) ? infos[i + 1] : null;
 
-    // 1. y / Y before ê -> joined y (912 word-initial, 911 after consonant, 972 uppercase Y)
+    // High top-left connecting tails after toned o / ô / ơ (e.g. nói, rồi, người, bốn, tròn, xóm, tốt, một)
+    if (!cur.isCap && prev && O_GROUP.has(prev.base)) {
+      if (cur.base === 'i' && cur.tone === 0 && !next) {
+        out.push(fromCodes(956));
+        continue;
+      }
+      if (cur.base === 'n' && (!next || next.base === 'g')) {
+        out.push(fromCodes(918));
+        continue;
+      }
+      if (cur.base === 'm' && !next) {
+        out.push(fromCodes(917));
+        continue;
+      }
+      if (cur.base === 't' && !next) {
+        out.push(fromCodes(921));
+        continue;
+      }
+      if (cur.base === 'u' && cur.tone === 0 && !next) {
+        out.push(fromCodes(943));
+        continue;
+      }
+      if (cur.base === 'e' && cur.tone === 0) {
+        out.push(fromCodes(925));
+        continue;
+      }
+    }
+
+    // High-curved e after b / v (level tone e)
+    if (!cur.isCap && cur.base === 'e' && cur.tone === 0 && prev && (prev.base === 'b' || prev.base === 'v')) {
+      out.push(fromCodes(925));
+      continue;
+    }
+
+    // y / Y before ê -> joined y (912 word-initial, 911 after consonant, 972 uppercase Y)
     if (cur.base === 'y' && cur.tone === 0 && next && next.base === 'ê') {
       if (cur.isCap) {
         out.push(fromCodes(972));
@@ -99,7 +188,7 @@ function transformWord(word: string): string {
       continue;
     }
 
-    // 2. ê after y / Y (followed by m, n, u, t, c) -> 472..477
+    // ê after y / Y (followed by m, n, u, t, c) -> 472..477
     if (
       !cur.isCap &&
       cur.base === 'ê' &&
@@ -112,7 +201,7 @@ function transformWord(word: string): string {
       continue;
     }
 
-    // 3. r before e, ê -> 962 (or 923 after t); r before other vowels -> 479 (not after t)
+    // r before e, ê -> 962 (or 923 after t); r before other vowels -> 479
     if (!cur.isCap && cur.base === 'r') {
       if (next && E_GROUP.has(next.base)) {
         out.push(fromCodes(prev && prev.base === 't' ? 923 : 962));
@@ -124,7 +213,7 @@ function transformWord(word: string): string {
       }
     }
 
-    // 4. Consonants (b, d, đ, k, l, m, n, t, x) before e / ê -> joined strokes
+    // Consonants (b, d, đ, k, l, m, n, t, x) before e / ê
     if (!cur.isCap && CONS_BEFORE_E[cur.base] && next && E_GROUP.has(next.base)) {
       out.push(fromCodes(CONS_BEFORE_E[cur.base]));
       continue;
