@@ -13,6 +13,7 @@ import {
 } from '../types';
 import { FONT_OPTIONS, STROKE_DEFINITIONS } from '../data/presets';
 import { getSingleStrokeGlyph } from '../data/singleStrokeFont';
+import { joinHp001Text } from '../utils/hp001Join';
 import { PageBorderDecoration } from './Decorations';
 
 export function getPaperDims(paperSize: PaperSizeId, orientation: Orientation) {
@@ -824,11 +825,15 @@ export const TapVietSvg: React.FC<{
         {rowPlans.map((row, rIdx) => {
           if (row.isBlank || !row.text) return null;
           if (editingRow && editingRow.rIdx === rIdx) return null;
+          const displayText =
+            settings.hp001Join && settings.fontId.startsWith('hp001-')
+              ? joinHp001Text(row.text)
+              : row.text;
           const baselineY = contentY + rIdx * L.bandHeight + L.baselineOffsetCells * L.cellH;
           const scaleX = settings.letterWidthMode === 'tron-li' ? 1.22 : 1;
           const rawWordW = Math.max(
             fontSize * 0.9,
-            measureTextMm(row.text, fontFamily, fontSize, settings.fontId)
+            measureTextMm(displayText, fontFamily, fontSize, settings.fontId)
           );
           const wordW = rawWordW * scaleX;
           const gapW = Math.max(fontSize * 0.65, L.cellW * 3);
@@ -930,7 +935,7 @@ export const TapVietSvg: React.FC<{
                     transform={widthTransform}
                     {...styleProps}
                   >
-                    {row.text}
+                    {displayText}
                   </text>
                 );
               })}
@@ -1947,6 +1952,11 @@ export const LuyenChuDepSvg: React.FC<{
               ? `translate(${startX}, ${baselineY}) skewX(${-effectiveSkew}) translate(${-startX}, ${-baselineY})`
               : undefined;
 
+          const lcdText =
+            settings.hp001Join && settings.fontId.startsWith('hp001-')
+              ? joinHp001Text(row.text)
+              : row.text;
+
           return (
             <text
               key={`lcd-${idx}`}
@@ -1957,7 +1967,7 @@ export const LuyenChuDepSvg: React.FC<{
               transform={skewTransform}
               {...styleProps}
             >
-              {row.text}
+              {lcdText}
             </text>
           );
         })}

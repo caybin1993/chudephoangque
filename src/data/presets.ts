@@ -422,6 +422,7 @@ export const DEFAULT_TAP_VIET: TapVietSettings = {
   letterWidthMode: 'chuan',
   verticalBoldEvery: 4,
   snapVerticalMode: 'khong',
+  hp001Join: true,
 };
 
 export const DEFAULT_GIAY_O_LY: GiayOLySettings = {
@@ -500,6 +501,7 @@ export const DEFAULT_LUYEN_CHU_DEP: LuyenChuDepSettings = {
   footerText: 'CHỮ ĐẸP HOÀNG QUẾ • Luyện chữ đẹp',
   paperSize: 'A4',
   marginMm: 14,
+  hp001Join: true,
 };
 
 export const DEFAULT_TIENG_ANH: TiengAnhSettings = {

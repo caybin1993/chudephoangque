@@ -230,6 +230,17 @@ export const TapVietControls: React.FC<{
           </select>
         </div>
 
+        {settings.fontId.startsWith('hp001-') && (
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={settings.hp001Join}
+              onChange={(e) => set('hp001Join', e.target.checked)}
+            />
+            Nối nét chữ theo chuẩn HP001 (ơ-i, o-n, y-ê…)
+          </label>
+        )}
+
         <div>
           <div className="field-label">Kiểu nét tô</div>
           <div className="pill-group">
@@ -1242,6 +1253,17 @@ export const LuyenChuDepControls: React.FC<{
             ))}
           </select>
         </div>
+
+        {settings.fontId.startsWith('hp001-') && (
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={settings.hp001Join}
+              onChange={(e) => set('hp001Join', e.target.checked)}
+            />
+            Nối nét chữ theo chuẩn HP001 (ơ-i, o-n, y-ê…)
+          </label>
+        )}
 
         <div className="pill-group">
           {TRACE_STYLES.map((st) => (

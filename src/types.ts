@@ -105,6 +105,8 @@ export interface TapVietSettings {
   letterWidthMode: 'chuan' | 'tron-li';
   verticalBoldEvery: 0 | 4 | 5;
   snapVerticalMode: 'khong' | 'dau-mau' | 'net-khuyet';
+  /** Nối nét chữ theo chuẩn HP001 (ơ-i, o-n, y-ê...) */
+  hp001Join: boolean;
 }
 
 export interface GiayOLySettings {
@@ -172,6 +174,7 @@ export interface LuyenChuDepSettings {
   footerText: string;
   paperSize: PaperSizeId;
   marginMm: number;
+  hp001Join: boolean;
 }
 
 export interface TiengAnhSettings {

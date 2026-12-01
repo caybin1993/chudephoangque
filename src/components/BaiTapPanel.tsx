@@ -181,6 +181,17 @@ export const BaiTapControls: React.FC<Props> = ({
           </select>
         </div>
 
+        {settings.fontId.startsWith('hp001-') && (
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={settings.hp001Join}
+              onChange={(e) => set('hp001Join', e.target.checked)}
+            />
+            Nối nét chữ theo chuẩn HP001 (ơ-i, o-n, y-ê…)
+          </label>
+        )}
+
         <div className="two-col">
           <div>
             <div className="field-label">Cỡ chữ (ly)</div>
