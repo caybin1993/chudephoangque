@@ -8,8 +8,10 @@ import {
   Grid,
   Home,
   Languages,
+  MapPin,
   Minus,
   PenTool,
+  Phone,
   Plus,
   Printer,
   RotateCcw,
@@ -602,10 +604,6 @@ export default function App() {
         <main key="home" className="home-container page-transition no-print">
           <section className="hero-banner">
             <div className="hero-content">
-              <div className="hero-eyebrow">
-                <Sparkles size={14} />
-                Bộ công cụ luyện viết chuẩn font tiểu học HP001
-              </div>
               <h1 className="hero-script">Bạn cần in giấy viết chữ gì hôm nay?</h1>
               <p className="hero-desc">
                 Thiết kế phiếu tập viết tên bé, giấy 4 ô ly – 5 ô ly, tập tô nét cơ bản và luyện chữ
@@ -737,11 +735,56 @@ export default function App() {
           </section>
 
           <footer className="home-footer">
-            <div>
-              <span className="footer-brand">CHỮ ĐẸP HOÀNG QUẾ</span> — Đồng hành cùng giáo viên,
-              phụ huynh và học sinh rèn nét chữ đẹp mỗi ngày.
+            <div className="footer-main">
+              <div className="footer-tagline">
+                <span className="footer-brand">LUYENCHUDEPHOANGQUE.COM</span> - Đồng hành cùng giáo
+                viên, phụ huynh và học sinh rèn nét chữ đẹp mỗi ngày.
+              </div>
+              <div className="footer-contact-list">
+                <div className="footer-contact-item">
+                  <MapPin size={15} className="footer-contact-icon" />
+                  <span>
+                    <strong>Địa chỉ:</strong> Khu phố Yên Dưỡng ( Vĩnh Thái cũ), phường Hoàng Quế,
+                    TP.Quảng Ninh
+                  </span>
+                </div>
+                <div className="footer-contact-item">
+                  <Phone size={15} className="footer-contact-icon" />
+                  <span>
+                    <strong>SĐT/ZALO:</strong>{' '}
+                    <a href="tel:0971993498" className="footer-phone-link">
+                      0971.993.498
+                    </a>{' '}
+                    (Cô Lụa)
+                  </span>
+                </div>
+              </div>
             </div>
-            <div>Chuẩn vở ô ly Việt Nam • Xuất PDF & In trực tiếp</div>
+            <div className="footer-social">
+              <a
+                href="https://www.facebook.com/lua.lethi.1690/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-fb-link"
+                aria-label="Facebook Cô Lụa - Luyện chữ đẹp Hoàng Quế"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="12" fill="#1877F2" />
+                  <path
+                    d="M15.12 13.5L15.62 10.26H12.51V8.16C12.51 7.27 12.94 6.41 14.34 6.41H15.76V3.65C15.76 3.65 14.47 3.43 13.24 3.43C10.67 3.43 8.99 4.99 8.99 7.81V10.26H6.15V13.5H8.99V21.33C9.56 21.42 10.14 21.47 10.75 21.47C11.36 21.47 11.94 21.42 12.51 21.33V13.5H15.12Z"
+                    fill="#ffffff"
+                  />
+                </svg>
+                <span>Facebook Cô Lụa</span>
+              </a>
+            </div>
           </footer>
         </main>
       ) : (
