@@ -1,0 +1,417 @@
+/**
+ * HP001 Cursive Letter Joining (Nối nét chữ theo chuẩn HP001: ơ-i, o-n, y-ê, b-i, kh/nh/ch/gh/ph/th...)
+ * Comprehensive joining engine combining:
+ *  - Native 2-letter & 3-letter pre-joined ligatures in HP001_4_hang / HP001_5_hang
+ *  - All 6 Vietnamese digraphs (kh, nh, ch, gh, ph, th, Gh) + tr before e/ê
+ *  - Context-sensitive consonants before e/ê (b, d, đ, k, l, r, x, H, K, L, M, R)
+ *  - High-connecting vowels (i, u, ư) after b, v, s, q & uppercase B, C, D, Đ, G, S, T, V, X
+ *  - Smooth e / ê joining variants after consonants, b, v, s, o, y, i, u
+ */
+
+type Tone = 0 | 1 | 2 | 3 | 4 | 5; // 0: ngang, 1: sắc, 2: huyền, 3: hỏi, 4: ngã, 5: nặng
+
+interface CharInfo {
+  base: string;
+  isCap: boolean;
+  tone: Tone;
+  raw: string;
+}
+
+const VOWEL_TONES: Record<string, { base: string; tone: Tone }> = {
+  a: { base: 'a', tone: 0 }, á: { base: 'a', tone: 1 }, à: { base: 'a', tone: 2 },
+  ả: { base: 'a', tone: 3 }, ã: { base: 'a', tone: 4 }, ạ: { base: 'a', tone: 5 },
+  ă: { base: 'ă', tone: 0 }, ắ: { base: 'ă', tone: 1 }, ằ: { base: 'ă', tone: 2 },
+  ẳ: { base: 'ă', tone: 3 }, ẵ: { base: 'ă', tone: 4 }, ặ: { base: 'ă', tone: 5 },
+  â: { base: 'â', tone: 0 }, ấ: { base: 'â', tone: 1 }, ầ: { base: 'â', tone: 2 },
+  ẩ: { base: 'â', tone: 3 }, ẫ: { base: 'â', tone: 4 }, ậ: { base: 'â', tone: 5 },
+  e: { base: 'e', tone: 0 }, é: { base: 'e', tone: 1 }, è: { base: 'e', tone: 2 },
+  ẻ: { base: 'e', tone: 3 }, ẽ: { base: 'e', tone: 4 }, ẹ: { base: 'e', tone: 5 },
+  ê: { base: 'ê', tone: 0 }, ế: { base: 'ê', tone: 1 }, ề: { base: 'ê', tone: 2 },
+  ể: { base: 'ê', tone: 3 }, ễ: { base: 'ê', tone: 4 }, ệ: { base: 'ê', tone: 5 },
+  i: { base: 'i', tone: 0 }, í: { base: 'i', tone: 1 }, ì: { base: 'i', tone: 2 },
+  ỉ: { base: 'i', tone: 3 }, ĩ: { base: 'i', tone: 4 }, ị: { base: 'i', tone: 5 },
+  o: { base: 'o', tone: 0 }, ó: { base: 'o', tone: 1 }, ò: { base: 'o', tone: 2 },
+  ỏ: { base: 'o', tone: 3 }, õ: { base: 'o', tone: 4 }, ọ: { base: 'o', tone: 5 },
+  ô: { base: 'ô', tone: 0 }, ố: { base: 'ô', tone: 1 }, ồ: { base: 'ô', tone: 2 },
+  ổ: { base: 'ô', tone: 3 }, ỗ: { base: 'ô', tone: 4 }, ộ: { base: 'ô', tone: 5 },
+  ơ: { base: 'ơ', tone: 0 }, ớ: { base: 'ơ', tone: 1 }, ờ: { base: 'ơ', tone: 2 },
+  ở: { base: 'ơ', tone: 3 }, ỡ: { base: 'ơ', tone: 4 }, ợ: { base: 'ơ', tone: 5 },
+  u: { base: 'u', tone: 0 }, ú: { base: 'u', tone: 1 }, ù: { base: 'u', tone: 2 },
+  ủ: { base: 'u', tone: 3 }, ũ: { base: 'u', tone: 4 }, ụ: { base: 'u', tone: 5 },
+  ư: { base: 'ư', tone: 0 }, ứ: { base: 'ư', tone: 1 }, ừ: { base: 'ư', tone: 2 },
+  ử: { base: 'ư', tone: 3 }, ữ: { base: 'ư', tone: 4 }, ự: { base: 'ư', tone: 5 },
+  y: { base: 'y', tone: 0 }, ý: { base: 'y', tone: 1 }, ỳ: { base: 'y', tone: 2 },
+  ỷ: { base: 'y', tone: 3 }, ỹ: { base: 'y', tone: 4 }, ỵ: { base: 'y', tone: 5 },
+};
+
+function analyzeChar(ch: string): CharInfo {
+  const lower = ch.toLowerCase();
+  const isCap = ch !== lower;
+  const v = VOWEL_TONES[lower];
+  if (v) return { base: v.base, isCap, tone: v.tone, raw: ch };
+  return { base: lower, isCap, tone: 0, raw: ch };
+}
+
+function isLetter(ch: string): boolean {
+  return /[a-zA-ZÀ-ỹ]/.test(ch);
+}
+
+const fromCodes = (...codes: number[]) => String.fromCharCode(...codes);
+
+const O_GROUP = new Set(['o', 'ô', 'ơ']);
+const E_GROUP = new Set(['e', 'ê']);
+const HIGH_EXIT_LOWER = new Set(['b', 'v', 's']);
+const HIGH_EXIT_UPPER = new Set(['B', 'C', 'D', 'Đ', 'G', 'S', 'T', 'V', 'X']);
+
+// 3-char pre-joined ligatures
+const LIGATURES_3: Record<string, number> = {
+  oon: 940,
+  ooc: 946,
+  oóc: 947,
+  oọc: 493,
+};
+
+// 2-char pre-joined vowel+coda ligatures (verified in HP001_4_hang & HP001_5_hang)
+const LIGATURES_2: Record<string, number> = {
+  // ơ-i / o-i / ô-i
+  ơi: 928, ới: 414, ời: 415,
+  oi: 929, ói: 256, òi: 257, ỏi: 264, õi: 265, ọi: 266,
+  ôi: 267, ối: 274, ồi: 275, ổi: 276, ỗi: 277, ội: 278,
+
+  // o-n / ơ-n / ô-n
+  on: 938, ón: 343, òn: 348, ỏn: 349, õn: 358, ọn: 359,
+  ơn: 937, ớn: 326, ờn: 330, ởn: 331, ỡn: 335, ợn: 342,
+  ôn: 362, ốn: 363, ồn: 364, ổn: 365, ỗn: 370, ộn: 371,
+
+  // o-m / ơ-m / ô-m
+  om: 936, óm: 298, òm: 299, ỏm: 300, õm: 301, ọm: 302,
+  ơm: 935, ớm: 293, ờm: 294, ởm: 981, ỡm: 982, ợm: 295,
+  ôm: 303, ốm: 308, ồm: 309, ổm: 310, ỗm: 311, ộm: 312,
+
+  // o-t / ơ-t / ô-t
+  ot: 932, ót: 285, ọt: 288,
+  ơt: 931, ớt: 279, ợt: 284,
+  ôt: 332, ốt: 333, ột: 334,
+
+  // o-p / ơ-p / ô-p
+  op: 934, óp: 291, ọp: 292,
+  ơp: 933, ớp: 289, ợp: 290,
+  ôp: 315, ốp: 316, ộp: 325,
+
+  // o-c / ơ-c / ô-c
+  oc: 927, óc: 329, ọc: 460,
+  ơc: 941,
+  ốc: 976, ộc: 977,
+
+  // ơ-u
+  ơu: 939, ớu: 372, ợu: 373,
+
+  // o-a / o-ă
+  oa: 926, óa: 418, òa: 419, ỏa: 420, õa: 421, ọa: 422, oá: 488, oạ: 306,
+  oă: 281, oắ: 307, oằ: 380, oẳ: 383, oẵ: 395, oặ: 480,
+};
+
+// 2-letter consonant digraphs (all verified in HP001_4_hang & HP001_5_hang)
+const DIGRAPHS_LOWER: Record<string, { beforeE: number; normal: number; final?: number }> = {
+  kh: { beforeE: 902, normal: 948 },
+  nh: { beforeE: 903, normal: 951, final: 950 },
+  ch: { beforeE: 904, normal: 949 },
+  gh: { beforeE: 905, normal: 952 },
+  ph: { beforeE: 906, normal: 953 },
+  th: { beforeE: 908, normal: 954 },
+};
+
+// Lowercase single consonants with shortened right tail before e / ê
+const CONS_BEFORE_E: Record<string, number> = {
+  b: 967,
+  d: 910,
+  đ: 913,
+  k: 915,
+  l: 916,
+  x: 922,
+};
+
+// Uppercase single consonants before e / ê
+const UPPER_BEFORE_E: Record<string, number> = {
+  H: 965,
+  K: 964,
+  L: 971,
+  M: 958,
+  R: 945,
+};
+
+// o before e (all 6 tones)
+const O_BEFORE_E: number[] = [966, 319, 320, 356, 366, 367];
+
+// e after consonants / b / v / o -> short clean entry without crossing tail
+const E_AFTER_CONS: number[] = [970, 271, 280, 983, 984, 283];
+
+// ê after y / Y / u / i / consonants (all 6 tones: 472..477)
+const E_HAT_AFTER_Y: number[] = [472, 473, 474, 475, 476, 477];
+
+// ê after b / v (mid-word, all 6 tones)
+const E_HAT_AFTER_BV: number[] = [313, 314, 317, 318, 985, 986];
+
+// ê after s (mid-word & final, all 6 tones)
+const E_HAT_AFTER_S_MID: number[] = [389, 390, 391, 392, 393, 394];
+const E_HAT_AFTER_S_FINAL: number[] = [408, 409, 410, 411, 412, 413];
+
+// High-connecting i / u / ư after b, v, s (and uppercase B, C, D, Đ, G, S, T, V, X)
+const I_HIGH: number[] = [901, 357, 368, 369, 378, 379];
+const U_HIGH: number[] = [943, 508, 509, 510, 511, 7808];
+const UW_HIGH: number[] = [944, 7809, 7810, 7811, 7812, 7813];
+
+function transformWord(word: string): string {
+  const chars = Array.from(word);
+  const infos = chars.map(analyzeChar);
+  const out: string[] = [];
+
+  for (let i = 0; i < chars.length; i++) {
+    const cur = infos[i];
+    if (!isLetter(cur.raw)) {
+      out.push(cur.raw);
+      continue;
+    }
+
+    const prev = i > 0 && isLetter(chars[i - 1]) ? infos[i - 1] : null;
+    const next = i < chars.length - 1 && isLetter(chars[i + 1]) ? infos[i + 1] : null;
+    const next2 = i + 2 < chars.length && isLetter(chars[i + 2]) ? infos[i + 2] : null;
+
+    // 1. 3-letter pre-joined ligatures (lowercase: oon, ooc, oóc, oọc)
+    if (i + 2 < chars.length && !cur.isCap && !infos[i + 1].isCap && !infos[i + 2].isCap) {
+      const tri = chars[i] + chars[i + 1] + chars[i + 2];
+      if (LIGATURES_3[tri]) {
+        out.push(fromCodes(LIGATURES_3[tri]));
+        i += 2;
+        continue;
+      }
+    }
+
+    // 2. Capitalized 'Gh' digraph (Ghế -> 374, Ghi -> 375)
+    if (cur.raw === 'G' && next && !next.isCap && next.base === 'h') {
+      if (next2 && E_GROUP.has(next2.base)) {
+        out.push(fromCodes(374));
+        i += 1;
+        continue;
+      }
+      if (!next2 || next2.base === 'i') {
+        out.push(fromCodes(375));
+        i += 1;
+        continue;
+      }
+    }
+
+    // 3. Lowercase 2-letter consonant digraphs (kh, nh, ch, gh, ph, th)
+    if (!cur.isCap && next && !next.isCap) {
+      const pair = cur.base + next.base;
+      const dg = DIGRAPHS_LOWER[pair];
+      if (dg) {
+        if (next2 && E_GROUP.has(next2.base)) {
+          out.push(fromCodes(dg.beforeE));
+        } else if (!next2 && prev && dg.final) {
+          out.push(fromCodes(dg.final));
+        } else {
+          out.push(fromCodes(dg.normal));
+        }
+        i += 1;
+        continue;
+      }
+    }
+
+    // 4. 2-letter pre-joined 'tr' before e / ê (923 is the combined 'tr' ligature)
+    if (
+      !cur.isCap &&
+      cur.base === 't' &&
+      next &&
+      !next.isCap &&
+      next.base === 'r' &&
+      next2 &&
+      E_GROUP.has(next2.base)
+    ) {
+      out.push(fromCodes(923));
+      i += 1;
+      continue;
+    }
+
+    // 5. 2-letter pre-joined vowel+coda ligatures (ời, ới, ồi, ón, òn, ớn, ờn, ốt, ớp, óc, ọc, oa...)
+    if (i + 1 < chars.length && !cur.isCap && !infos[i + 1].isCap) {
+      const pair = chars[i] + chars[i + 1];
+      if (LIGATURES_2[pair]) {
+        out.push(fromCodes(LIGATURES_2[pair]));
+        i += 1;
+        continue;
+      }
+    }
+
+    // 6. Uppercase single consonants before e / ê (H, K, L, M, R)
+    if (cur.isCap && UPPER_BEFORE_E[cur.raw] && next && E_GROUP.has(next.base)) {
+      out.push(fromCodes(UPPER_BEFORE_E[cur.raw]));
+      continue;
+    }
+
+    // 7. b before i / u / ư -> high-exit b (955: biếc, bình, bút, bướm)
+    if (!cur.isCap && cur.base === 'b' && next && (next.base === 'i' || next.base === 'u' || next.base === 'ư')) {
+      out.push(fromCodes(955));
+      continue;
+    }
+
+    // 8. o before e (khoe, khỏe, xòe, loe...) -> o with inner loop (966 / 319..367)
+    if (!cur.isCap && cur.base === 'o' && next && next.base === 'e') {
+      out.push(fromCodes(O_BEFORE_E[cur.tone]));
+      continue;
+    }
+
+    // 9. High top-left connecting tails after toned o / ô / ơ not covered by 2-letter ligatures
+    if (!cur.isCap && prev && O_GROUP.has(prev.base)) {
+      if (cur.base === 'i' && cur.tone === 0 && !next) {
+        out.push(fromCodes(321)); // Dotted cursive i with high top-left connecting tail
+        continue;
+      }
+      if (cur.base === 'n' && (!next || next.base === 'g')) {
+        out.push(fromCodes(918));
+        continue;
+      }
+      if (cur.base === 'm' && !next) {
+        out.push(fromCodes(917));
+        continue;
+      }
+      if (cur.base === 't' && !next) {
+        out.push(fromCodes(921));
+        continue;
+      }
+      if (cur.base === 'u' && cur.tone === 0 && !next) {
+        out.push(fromCodes(943));
+        continue;
+      }
+      if (cur.base === 'e' && cur.tone === 0) {
+        out.push(fromCodes(968)); // Clean e after o (966+968 for khoe, khỏe, xòe)
+        continue;
+      }
+    }
+
+    // 10. q + u (quá, quả, quê, quen, quần, quý...) -> u with clean mid-left diagonal stroke (960)
+    if (!cur.isCap && cur.base === 'u' && cur.tone === 0 && prev && prev.base === 'q') {
+      out.push(fromCodes(960));
+      continue;
+    }
+
+    const prevIsHighExit =
+      prev !== null &&
+      ((!prev.isCap && HIGH_EXIT_LOWER.has(prev.base)) || (prev.isCap && HIGH_EXIT_UPPER.has(prev.raw)));
+
+    // 11. i joining rules (biếc, viết, bình, tiếng, kiến, nhiều...)
+    if (!cur.isCap && cur.base === 'i') {
+      if (prevIsHighExit) {
+        if (cur.tone === 0 && next && E_GROUP.has(next.base)) {
+          out.push(fromCodes(956)); // High-entry i before e/ê (biếc, viết, biển, viên, siêu)
+          continue;
+        }
+        out.push(fromCodes(I_HIGH[cur.tone])); // High-entry i after b, v, s (bi, ví, bình, sĩ)
+        continue;
+      }
+      if (cur.tone === 0 && next && E_GROUP.has(next.base)) {
+        if (!prev) {
+          out.push(fromCodes(920)); // Word-initial i before ê
+        } else if (!['a', 'p', 'u', 'ư'].includes(prev.base)) {
+          out.push(fromCodes(919)); // Consonant + i before e/ê (tiếng, kiến, miền, chiều)
+        } else {
+          out.push(cur.raw);
+        }
+        continue;
+      }
+    }
+
+    // 12. u joining rules (bút, vui, sức, thuê, huệ...)
+    if (!cur.isCap && cur.base === 'u') {
+      if (prevIsHighExit) {
+        out.push(fromCodes(U_HIGH[cur.tone])); // High-entry u after b, v, s (bút, vui, sức)
+        continue;
+      }
+      if (cur.tone === 0 && prev && next && E_GROUP.has(next.base)) {
+        out.push(fromCodes(961)); // u after consonant before e/ê (thuê, huệ, tuệ)
+        continue;
+      }
+    }
+
+    // 13. ư joining rules (bức, bướm, vườn, sữa...)
+    if (!cur.isCap && cur.base === 'ư' && prevIsHighExit) {
+      out.push(fromCodes(UW_HIGH[cur.tone]));
+      continue;
+    }
+
+    // 14. y / Y before ê -> joined y (912 word-initial, 911 after consonant, 972 uppercase Y)
+    if (cur.base === 'y' && cur.tone === 0 && next && next.base === 'ê') {
+      if (cur.isCap) {
+        out.push(fromCodes(972));
+      } else if (!prev) {
+        out.push(fromCodes(912));
+      } else {
+        out.push(fromCodes(911));
+      }
+      continue;
+    }
+
+    // 15. e / é / è / ẻ / ẽ / ẹ after consonants -> smooth joined e
+    if (
+      !cur.isCap &&
+      cur.base === 'e' &&
+      prev &&
+      ['m', 'n', 'k', 'l', 'd', 'đ', 't', 'x', 'r', 'h', 'c', 'p', 'g', 'b', 'v', 's', 'u'].includes(prev.base)
+    ) {
+      if (cur.tone === 0 && !next && (prev.base === 'b' || prev.base === 'v')) {
+        out.push(fromCodes(968));
+      } else {
+        out.push(fromCodes(E_AFTER_CONS[cur.tone]));
+      }
+      continue;
+    }
+
+    // 16. ê after b, v, s, y, Y, u, i or consonants -> clean joined ê without double-crossing tail
+    if (!cur.isCap && cur.base === 'ê' && prev) {
+      if (!prev.isCap && (prev.base === 'b' || prev.base === 'v') && next) {
+        out.push(fromCodes(E_HAT_AFTER_BV[cur.tone]));
+        continue;
+      }
+      if (!prev.isCap && prev.base === 's') {
+        out.push(fromCodes(next ? E_HAT_AFTER_S_MID[cur.tone] : E_HAT_AFTER_S_FINAL[cur.tone]));
+        continue;
+      }
+      if (
+        ['y', 'u', 'i', 'k', 'n', 'm', 't', 'x', 'r', 'd', 'đ', 'l', 'h', 'p', 'c', 'g', 'b', 'v'].includes(prev.base) &&
+        (!next || ['m', 'n', 'u', 't', 'c', 'p'].includes(next.base))
+      ) {
+        out.push(fromCodes(E_HAT_AFTER_Y[cur.tone]));
+        continue;
+      }
+    }
+
+    // 17. r before e, ê -> 962; standalone/initial r before other vowels -> 479
+    if (!cur.isCap && cur.base === 'r') {
+      if (next && E_GROUP.has(next.base) && !(prev && prev.base === 't')) {
+        out.push(fromCodes(962));
+        continue;
+      }
+      if (!prev || (prev.base === 't' && prev.isCap)) {
+        out.push(fromCodes(479));
+        continue;
+      }
+    }
+
+    // 18. Single consonants (b, d, đ, k, l, x) before e / ê
+    if (!cur.isCap && CONS_BEFORE_E[cur.base] && next && E_GROUP.has(next.base)) {
+      out.push(fromCodes(CONS_BEFORE_E[cur.base]));
+      continue;
+    }
+
+    out.push(cur.raw);
+  }
+
+  return out.join('');
+}
+
+export function joinHp001Text(text: string): string {
+  return text
+    .split(/(\s+)/)
+    .map((part) => (part.trim() ? transformWord(part) : part))
+    .join('');
+}
