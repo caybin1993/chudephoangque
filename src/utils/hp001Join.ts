@@ -189,6 +189,12 @@ function transformWord(word: string): string {
       }
     }
 
+    // q + u (quá, quả, quê, quen, quần, quý...) -> u with mid-left diagonal connecting stroke (924)
+    if (!cur.isCap && cur.base === 'u' && cur.tone === 0 && prev && prev.base === 'q') {
+      out.push(fromCodes(924));
+      continue;
+    }
+
     // y / Y before ê -> joined y (912 word-initial, 911 after consonant, 972 uppercase Y)
     if (cur.base === 'y' && cur.tone === 0 && next && next.base === 'ê') {
       if (cur.isCap) {
