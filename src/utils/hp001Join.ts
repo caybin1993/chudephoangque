@@ -1,12 +1,7 @@
 /**
- * HP001 Cursive Letter Joining (Nối nét chữ theo chuẩn HP001: ơ-i, o-n, y-ê...)
- * Verified directly against the glyph table of HP001_4_hang_normal.ttf & HP001_5_hang_normal.ttf:
- *   - Pre-joined ligatures: oa(926), oc(927), ơi(928), oi(929), ơt(931), ot(932), ơp(933), op(934),
- *     ơm(935), om(936), ơn(937), on(938), ơu(939), oon(940), ơc(941), ooc(946), oóc(947),
- *     ốc(976), ộc(977), ởm(981), ỡm(982)
- *   - High top-left connecting tails after toned o/ô/ơ: i(956), n(918), m(917), t(921), u(943)
- *   - High-curved e after b/v/o: e(925)
- *   - y-ê joining: y(912/911/972) + ê(472..477)
+ * HP001 Cursive Letter Joining (Nối nét chữ theo chuẩn HP001: ơ-i, ờ-i, o-n, ô-n, y-ê...)
+ * Complete table of 80+ pre-joined ligatures & high-tail connectors verified directly
+ * against HP001_4_hang_normal.ttf & HP001_5_hang_normal.ttf.
  */
 
 type Tone = 0 | 1 | 2 | 3 | 4 | 5; // 0: ngang, 1: sắc, 2: huyền, 3: hỏi, 4: ngã, 5: nặng
@@ -62,33 +57,52 @@ const fromCodes = (...codes: number[]) => String.fromCharCode(...codes);
 const O_GROUP = new Set(['o', 'ô', 'ơ']);
 const E_GROUP = new Set(['e', 'ê']);
 
-// 3-char pre-joined ligatures in HP001_4_hang / HP001_5_hang
+// 3-char pre-joined ligatures
 const LIGATURES_3: Record<string, number> = {
   oon: 940,
   ooc: 946,
   oóc: 947,
+  oọc: 493,
 };
 
-// 2-char pre-joined ligatures in HP001_4_hang / HP001_5_hang
+// 2-char pre-joined ligatures (verified directly in HP001_4_hang_normal.ttf)
 const LIGATURES_2: Record<string, number> = {
-  oa: 926,
-  oc: 927,
-  ơi: 928,
+  // ơ-i / o-i / ô-i
+  ơi: 928, ới: 256, ời: 257, ởi: 264, ỡi: 265, ợi: 266,
   oi: 929,
-  ơt: 931,
-  ot: 932,
-  ơp: 933,
-  op: 934,
-  ơm: 935,
-  om: 936,
-  ơn: 937,
-  on: 938,
-  ơu: 939,
+  ôi: 267, ối: 274, ồi: 275, ổi: 276, ỗi: 277, ội: 278,
+
+  // o-n / ơ-n / ô-n
+  on: 938, ón: 343, òn: 348, ỏn: 349, õn: 358, ọn: 359,
+  ơn: 937, ớn: 326, ờn: 330, ởn: 331, ỡn: 335, ợn: 342,
+  ôn: 362, ốn: 363, ồn: 364, ổn: 365, ỗn: 370, ộn: 371,
+
+  // o-m / ơ-m / ô-m
+  om: 936, óm: 298, òm: 299, ỏm: 300, õm: 301, ọm: 302,
+  ơm: 935, ớm: 293, ờm: 294, ởm: 981, ỡm: 982, ợm: 295,
+  ôm: 303, ốm: 308, ồm: 309, ổm: 310, ỗm: 311, ộm: 312,
+
+  // o-t / ơ-t / ô-t
+  ot: 932, ót: 285, ọt: 288,
+  ơt: 931, ớt: 279, ợt: 284,
+  ôt: 332, ốt: 333, ột: 334,
+
+  // o-p / ơ-p / ô-p
+  op: 934, óp: 291, ọp: 292,
+  ơp: 933, ớp: 289, ợp: 290,
+  ôp: 315, ốp: 316, ộp: 325,
+
+  // o-c / ơ-c / ô-c
+  oc: 927, óc: 329, ọc: 460,
   ơc: 941,
-  ốc: 976,
-  ộc: 977,
-  ởm: 981,
-  ỡm: 982,
+  ốc: 976, ộc: 977,
+
+  // ơ-u
+  ơu: 939, ớu: 372, ợu: 373,
+
+  // o-a / o-ă
+  oa: 926, óa: 418, òa: 419, ỏa: 420, õa: 421, ọa: 422, oá: 488, oạ: 306,
+  oă: 281, oắ: 307, oằ: 380, oẳ: 383, oẵ: 395, oặ: 480,
 };
 
 // Consonants before e / ê
@@ -129,7 +143,7 @@ function transformWord(word: string): string {
       }
     }
 
-    // Check 2-letter pre-joined ligatures (lowercase: ơi, oi, on, ơn, om, ơm, ot, ơt, op, ơp, oc, ơc, oa, ốc, ộc, ởm, ỡm)
+    // Check 2-letter pre-joined ligatures (lowercase: ời, ới, ồi, ón, òn, ớn, ờn, ốt, ớp, óc, ọc, oa...)
     if (i + 1 < chars.length && !cur.isCap && !infos[i + 1].isCap) {
       const pair = chars[i] + chars[i + 1];
       if (LIGATURES_2[pair]) {
@@ -142,8 +156,12 @@ function transformWord(word: string): string {
     const prev = i > 0 && isLetter(chars[i - 1]) ? infos[i - 1] : null;
     const next = i < chars.length - 1 && isLetter(chars[i + 1]) ? infos[i + 1] : null;
 
-    // High top-left connecting tails after toned o / ô / ơ (e.g. bốn, tròn, xóm, tốt, một)
+    // High top-left connecting tails after toned o / ô / ơ not covered by 2-letter ligatures (e.g. nói, gọi, hỏi)
     if (!cur.isCap && prev && O_GROUP.has(prev.base)) {
+      if (cur.base === 'i' && cur.tone === 0 && !next) {
+        out.push(fromCodes(321)); // Dotted cursive i with high top-left connecting tail!
+        continue;
+      }
       if (cur.base === 'n' && (!next || next.base === 'g')) {
         out.push(fromCodes(918));
         continue;
