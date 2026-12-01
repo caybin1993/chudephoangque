@@ -13,6 +13,7 @@ import {
 } from '../types';
 import { FONT_OPTIONS, STROKE_DEFINITIONS } from '../data/presets';
 import { getSingleStrokeGlyph } from '../data/singleStrokeFont';
+import { joinHp001Text } from '../utils/hp001Join';
 import { PageBorderDecoration } from './Decorations';
 
 export function getPaperDims(paperSize: PaperSizeId, orientation: Orientation) {
@@ -20,6 +21,37 @@ export function getPaperDims(paperSize: PaperSizeId, orientation: Orientation) {
   return orientation === 'landscape'
     ? { width: base.height, height: base.width }
     : { width: base.width, height: base.height };
+}
+
+/**
+ * Renders HP001 text with per-font optical kerning:
+ *  - Separates ớ/ợ/ờ/ở/ỡ horn from following 'c' (nước, được, bước, trước)
+ *  - Compensates for the +180-unit right-sidebearing bug on 'q' in HP001 Bold
+ *    (HP001_4_hang_bold.ttf & HP001_5_hang_bold.ttf have q.rsb=+151 vs -29 in Normal),
+ *    so joined 'u' (960 / U+03C0) touches 'q' stem seamlessly in BOTH Normal and Bold
+ *    without crossing into 'q' oval in Normal or leaving a gap in Bold.
+ */
+function renderHp001Content(text: string, fontSize: number, fontId: string): React.ReactNode {
+  if (!fontId.startsWith('hp001-')) return text;
+  const isBoldHp001 = fontId === 'hp001-4-bold' || fontId === 'hp001-5-bold';
+  const hasOc = /[ớờởỡợ]c/i.test(text);
+  const hasQu = isBoldHp001 && /[qQ]\u03C0/.test(text);
+  if (!hasOc && !hasQu) return text;
+
+  const pattern = isBoldHp001
+    ? /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])|(?<=[qQ])(?=\u03C0)/
+    : /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])/;
+  const parts = text.split(pattern);
+  return parts.map((part, idx) => {
+    if (idx === 0) return <React.Fragment key={idx}>{part}</React.Fragment>;
+    const isQuPart = isBoldHp001 && part.startsWith('\u03C0');
+    const dx = isQuPart ? -fontSize * 0.084 : fontSize * 0.06;
+    return (
+      <tspan key={idx} dx={dx}>
+        {part}
+      </tspan>
+    );
+  });
 }
 
 function getFontFamily(fontId: string): string {
@@ -363,7 +395,7 @@ function renderOLyGrid(opts: {
   if (showSlantGuides && slantAngle > 0) {
     const rad = (slantAngle * Math.PI) / 180;
     const dx = Math.tan(rad) * gridH;
-    const step = cellSize * (boldEvery > 0 ? boldEvery : 4);
+    const step = Math.max(cellSize * 2, cellSize * (boldEvery === 5 ? 2.4 : 2));
     for (let sx = -gridH; sx <= gridW + dx + step; sx += step) {
       slantLines.push(
         <line
@@ -372,10 +404,9 @@ function renderOLyGrid(opts: {
           y1={y}
           x2={x + sx}
           y2={y + gridH}
-          stroke="#e11d48"
-          strokeWidth={0.18}
-          strokeOpacity={0.32}
-          strokeDasharray="1.2 1.2"
+          stroke="#e07a7a"
+          strokeWidth={0.16}
+          strokeOpacity={0.42}
         />
       );
     }
@@ -458,13 +489,21 @@ function computeTapVietLayout(settings: TapVietSettings) {
 
   const ascenderCells = Math.ceil(settings.letterHeightCells * 2.5);
   const descenderCells = Math.ceil(settings.letterHeightCells * 1.5);
+  const is1Ly = settings.letterHeightCells === 1;
   const bandCells = isFull
     ? settings.letterHeightCells === 2
       ? 8 // 20.16 mm -> 14 writing rows per A4 page (exact tapviet123 5 ô ly / cỡ nhỡ)
       : 4 // 10.08 mm -> 28 writing rows per A4 page (exact tapviet123 4 ô ly / cỡ nhỏ)
-    : settings.gridType === 'oly-5' && settings.letterHeightCells === 1
-    ? 5
+    : settings.gridType === 'oly-4' && is1Ly
+    ? 4 // Every row lands dead-on a bold 4-ô-ly horizontal line (r = 4, 8, 12...)
+    : settings.gridType === 'oly-5' && is1Ly
+    ? 5 // Every row lands dead-on a bold 5-ô-ly horizontal line (r = 5, 10, 15...)
+    : settings.gridType === 'oly-5' && settings.letterHeightCells === 2
+    ? 10 // Every row lands dead-on a bold 5-ô-ly horizontal line (r = 5, 15, 25...)
     : ascenderCells + descenderCells;
+
+  const extraBottomCells =
+    !isFull && (settings.gridType === 'oly-4' || settings.gridType === 'oly-5') && is1Ly ? 2 : 0;
 
   const bandHeight =
     settings.gridType === 'dong-ke' || settings.gridType === 'trang'
@@ -472,8 +511,8 @@ function computeTapVietLayout(settings: TapVietSettings) {
       : cellH * bandCells;
 
   const contentW = width - marginX * 2;
-  const firstPageH = height - marginY * 2 - headerH;
-  const nextPageH = height - marginY * 2;
+  const firstPageH = height - marginY * 2 - headerH - extraBottomCells * cellH;
+  const nextPageH = height - marginY * 2 - extraBottomCells * cellH;
   const firstPageBands = Math.max(
     1,
     Math.floor((firstPageH + 0.05) / bandHeight) - (isFull ? 1 : 0)
@@ -487,6 +526,10 @@ function computeTapVietLayout(settings: TapVietSettings) {
     ? settings.letterHeightCells === 2
       ? 8
       : 4
+    : settings.gridType === 'oly-4' && is1Ly
+    ? 4
+    : settings.gridType === 'oly-5'
+    ? 5
     : ascenderCells;
 
   return {
@@ -502,6 +545,7 @@ function computeTapVietLayout(settings: TapVietSettings) {
     cellH,
     bandCells,
     bandHeight,
+    extraBottomCells,
     firstPageBands,
     nextPageBands,
     baselineOffsetCells,
@@ -732,7 +776,9 @@ export const TapVietSvg: React.FC<{
           x: contentX,
           y: contentY,
           width: contentW,
-          height: L.isFull ? L.height - L.marginY * 2 - headerH : totalBands * L.bandHeight,
+          height: L.isFull
+            ? L.height - L.marginY * 2 - headerH
+            : totalBands * L.bandHeight + L.extraBottomCells * L.cellH,
           cellSize: L.cellW,
           cellHeight: L.cellH,
           boldEvery: L.isFull
@@ -776,13 +822,18 @@ export const TapVietSvg: React.FC<{
         </g>
       )}
 
-      {/* Baseline & Ascender Guide highlight */}
+      {/* Baseline (solid) & Height Guides (dashed, matching hoclieu.app/tap-viet-chu) */}
       {!L.isFull &&
         settings.showGuideLines &&
         settings.gridType !== 'trang' &&
         Array.from({ length: totalBands }).map((_, b) => {
           const baseY = contentY + b * L.bandHeight + L.baselineOffsetCells * L.cellH;
-          const xTopY = baseY - L.cellH * settings.letterHeightCells;
+          const xH = L.cellH * settings.letterHeightCells;
+          const xTopY = baseY - xH;
+          const ascY = baseY - xH * 2.5;
+          const descY = baseY + xH * 1.5;
+          const gridBottom = contentY + totalBands * L.bandHeight;
+          const dashOpacity = Math.min(0.7, (settings.gridOpacity / 100) * 1.35);
           return (
             <g key={`guide-${b}`}>
               <line
@@ -791,19 +842,46 @@ export const TapVietSvg: React.FC<{
                 x2={contentX + contentW}
                 y2={baseY}
                 stroke={settings.gridColor}
-                strokeWidth={0.46}
+                strokeWidth={0.42}
                 strokeOpacity={Math.min(0.9, (settings.gridOpacity / 100) * 1.75)}
               />
               {settings.gridType !== 'dong-ke' && (
-                <line
-                  x1={contentX}
-                  y1={xTopY}
-                  x2={contentX + contentW}
-                  y2={xTopY}
-                  stroke={settings.gridColor}
-                  strokeWidth={0.28}
-                  strokeOpacity={Math.min(0.68, (settings.gridOpacity / 100) * 1.25)}
-                />
+                <>
+                  <line
+                    x1={contentX}
+                    y1={xTopY}
+                    x2={contentX + contentW}
+                    y2={xTopY}
+                    stroke={settings.gridColor}
+                    strokeWidth={0.28}
+                    strokeOpacity={dashOpacity}
+                    strokeDasharray="1.4 1.2"
+                  />
+                  {ascY >= contentY && (
+                    <line
+                      x1={contentX}
+                      y1={ascY}
+                      x2={contentX + contentW}
+                      y2={ascY}
+                      stroke={settings.gridColor}
+                      strokeWidth={0.22}
+                      strokeOpacity={dashOpacity * 0.85}
+                      strokeDasharray="1.4 1.2"
+                    />
+                  )}
+                  {descY <= gridBottom && (
+                    <line
+                      x1={contentX}
+                      y1={descY}
+                      x2={contentX + contentW}
+                      y2={descY}
+                      stroke={settings.gridColor}
+                      strokeWidth={0.22}
+                      strokeOpacity={dashOpacity * 0.85}
+                      strokeDasharray="1.4 1.2"
+                    />
+                  )}
+                </>
               )}
             </g>
           );
@@ -816,7 +894,11 @@ export const TapVietSvg: React.FC<{
             x={contentX}
             y={contentY}
             width={contentW}
-            height={L.isFull ? L.height - L.marginY * 2 - headerH : totalBands * L.bandHeight}
+            height={
+              L.isFull
+                ? L.height - L.marginY * 2 - headerH
+                : totalBands * L.bandHeight + L.extraBottomCells * L.cellH
+            }
           />
         </clipPath>
       </defs>
@@ -824,11 +906,15 @@ export const TapVietSvg: React.FC<{
         {rowPlans.map((row, rIdx) => {
           if (row.isBlank || !row.text) return null;
           if (editingRow && editingRow.rIdx === rIdx) return null;
+          const displayText =
+            settings.hp001Join && settings.fontId.startsWith('hp001-')
+              ? joinHp001Text(row.text)
+              : row.text;
           const baselineY = contentY + rIdx * L.bandHeight + L.baselineOffsetCells * L.cellH;
           const scaleX = settings.letterWidthMode === 'tron-li' ? 1.22 : 1;
           const rawWordW = Math.max(
             fontSize * 0.9,
-            measureTextMm(row.text, fontFamily, fontSize, settings.fontId)
+            measureTextMm(displayText, fontFamily, fontSize, settings.fontId)
           );
           const wordW = rawWordW * scaleX;
           const gapW = Math.max(fontSize * 0.65, L.cellW * 3);
@@ -930,7 +1016,7 @@ export const TapVietSvg: React.FC<{
                     transform={widthTransform}
                     {...styleProps}
                   >
-                    {row.text}
+                    {renderHp001Content(displayText, fontSize, settings.fontId)}
                   </text>
                 );
               })}
@@ -1841,7 +1927,7 @@ export const TapToNetSvg: React.FC<{
 };
 
 /* ============================================================
-   4. LUYỆN CHỮ ĐẸP & CHỮ NGHIÊNG
+   4. LUYỆN CHỮ ĐẸP & CHỮ NGHIÊNG (chuẩn hoclieu.app/luyen-chu-dep-chu-nghieng)
 ============================================================ */
 export const LuyenChuDepSvg: React.FC<{
   settings: LuyenChuDepSettings;
@@ -1850,52 +1936,96 @@ export const LuyenChuDepSvg: React.FC<{
   const { width, height } = getPaperDims(settings.paperSize, 'portrait');
   const m = settings.marginMm;
   const headerH = settings.showHeader ? 21 : 0;
-  const speedBoxH = settings.mode === 'ren-toc-do' ? 24 : 0;
+  const speedBoxH = settings.mode === 'ren-toc-do' ? 56 : 0;
   const x = m;
   const y = m + headerH;
   const w = width - m * 2;
-  const h = height - m * 2 - headerH - speedBoxH - 4;
+  const h = height - m * 2 - headerH - speedBoxH - (speedBoxH > 0 ? 4 : 0);
 
   const boldEvery = settings.gridType === 'oly-5' ? 5 : 4;
+  const letterCells = settings.gridType === 'oly-5' ? 2 : 1; // 4 ô ly -> 1 ô, 5 ô ly -> 2 ô
   const cell = settings.cellSizeMm;
-  const bandH = cell * boldEvery;
-  const totalBands = Math.floor(h / bandH);
+  const pitchCells = settings.gridType === 'oly-5' ? 10 : 4;
+  const baselineOffsetCells = settings.gridType === 'oly-5' ? 5 : 4; // Always lands dead-on a bold horizontal line!
+  const extraBottomCells = settings.gridType === 'oly-5' ? 0 : 2; // Space for descenders below last baseline
+  const bandH = cell * pitchCells;
+  const totalBands = Math.max(1, Math.floor((h - extraBottomCells * cell) / bandH));
+  const gridH = totalBands * bandH + extraBottomCells * cell;
   const fontFamily = getFontFamily(settings.fontId);
-  const fontSize = getFontSizeForCells(settings.fontId, cell, 1);
+  const fontSize = getFontSizeForCells(settings.fontId, cell, letterCells);
+  const xHeightMm = cell * letterCells;
 
-  const startX = x + (settings.showRedMargin ? cell * boldEvery + 2 : 2);
-  const usableW = w - (startX - x) - 2;
-  const inputLines = wrapLinesToWidth(
-    settings.text.split('\n'),
-    usableW,
-    fontFamily,
-    fontSize,
-    settings.fontId
-  );
+  const baseStartX = x + (settings.showRedMargin ? cell * boldEvery + 2 : Math.max(2, cell * 0.6));
+  const indentMm = Math.max(cell * 2, xHeightMm * 2);
+  const usableW = w - (baseStartX - x) - 2;
 
-  const rows: { text: string; isBold: boolean; op: number }[] = [];
-  if (inputLines.length > 0) {
-    if (settings.mode === 'chep-doan') {
-      inputLines.forEach((line) => {
+  interface LcdRow {
+    text: string;
+    isBold: boolean;
+    op: number;
+    indent: number;
+    isBlank?: boolean;
+  }
+
+  const rows: LcdRow[] = [];
+
+  if (settings.mode === 'chu-nghieng') {
+    const rawLines = settings.text
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    rawLines.forEach((rawLine) => {
+      const wrapped = wrapLinesToWidth([rawLine], usableW, fontFamily, fontSize, settings.fontId);
+      wrapped.forEach((wLine) => {
         if (rows.length < totalBands) {
-          rows.push({ text: line, isBold: true, op: 0.92 });
+          rows.push({ text: wLine, isBold: true, op: 0.96, indent: 0 });
+        }
+        if (rows.length < totalBands) {
+          rows.push({ text: wLine, isBold: false, op: 0.3, indent: 0 });
         }
       });
-    } else {
-      let idx = 0;
-      while (rows.length < totalBands) {
-        const line = inputLines[idx % inputLines.length];
-        for (let r = 0; r < settings.linesPerSample && rows.length < totalBands; r++) {
-          const isBold = settings.boldFirstSample && r === 0;
-          let op = settings.traceOpacity / 100;
-          if (settings.progressiveFade && !isBold) {
-            op = Math.max(0.12, op * (1 - (r / Math.max(1, settings.linesPerSample)) * 0.55));
-          }
-          rows.push({ text: line, isBold, op });
-        }
-        idx++;
+      // One blank practice row after each sample line
+      if (rows.length < totalBands) {
+        rows.push({ text: '', isBold: false, op: 0, indent: 0, isBlank: true });
       }
-    }
+    });
+  } else {
+    // Chép đoạn & Rèn tốc độ: paragraph auto-indent + 1 solid sample row + 1 blank practice row
+    const paragraphs = settings.text
+      .split(/\n[ \t]*\n/)
+      .map((p) => p.replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
+
+    paragraphs.forEach((para) => {
+      const words = para.split(' ');
+      let curLine = '';
+      let isFirstInPara = true;
+      const pushLine = (lineStr: string, first: boolean) => {
+        if (!lineStr.trim()) return;
+        if (rows.length < totalBands) {
+          rows.push({ text: lineStr.trim(), isBold: true, op: 0.96, indent: first ? indentMm : 0 });
+        }
+        if (rows.length < totalBands) {
+          rows.push({ text: '', isBold: false, op: 0, indent: 0, isBlank: true });
+        }
+      };
+
+      for (const word of words) {
+        const candidate = curLine ? `${curLine} ${word}` : word;
+        const maxW = isFirstInPara ? Math.max(20, usableW - indentMm) : usableW;
+        const measured = measureTextMm(candidate, fontFamily, fontSize, settings.fontId);
+        if (curLine && measured > maxW) {
+          pushLine(curLine, isFirstInPara);
+          curLine = word;
+          isFirstInPara = false;
+        } else {
+          curLine = candidate;
+        }
+      }
+      if (curLine) {
+        pushLine(curLine, isFirstInPara);
+      }
+    });
   }
 
   return (
@@ -1917,7 +2047,7 @@ export const LuyenChuDepSvg: React.FC<{
         x,
         y,
         width: w,
-        height: totalBands * bandH,
+        height: gridH,
         cellSize: cell,
         boldEvery,
         color: settings.gridColor,
@@ -1928,73 +2058,172 @@ export const LuyenChuDepSvg: React.FC<{
         clipId: `${svgId}-clip`,
       })}
 
+      {/* Per-row solid blue baseline & 3 dashed height guides (1x, 2x, 2.5x x-height) */}
+      <g>
+        {Array.from({ length: totalBands }).map((_, b) => {
+          const baseY = y + b * bandH + baselineOffsetCells * cell;
+          const cols = Math.floor(w / cell);
+          const gridW = cols * cell;
+          return (
+            <g key={`lcd-guide-${b}`}>
+              <line
+                x1={x}
+                y1={baseY}
+                x2={x + gridW}
+                y2={baseY}
+                stroke={settings.gridColor}
+                strokeWidth={0.28}
+                strokeOpacity={0.72}
+              />
+              {[1, 2, 2.5].map((mult) => {
+                const gy = baseY - xHeightMm * mult;
+                if (gy < y) return null;
+                return (
+                  <line
+                    key={`g-${b}-${mult}`}
+                    x1={x}
+                    y1={gy}
+                    x2={x + gridW}
+                    y2={gy}
+                    stroke={settings.gridColor}
+                    strokeWidth={0.18}
+                    strokeOpacity={0.42}
+                    strokeDasharray="1.2 1.2"
+                  />
+                );
+              })}
+            </g>
+          );
+        })}
+      </g>
+
       {/* Slanted or upright text */}
       <g>
         {rows.map((row, idx) => {
-          const baselineY = y + (idx + 1) * bandH;
+          if (row.isBlank || !row.text) return null;
+          const baselineY = y + idx * bandH + baselineOffsetCells * cell;
+          const tx = baseStartX + row.indent;
           const styleProps = getTraceSvgProps(
-            settings.traceStyle,
+            'to-mo',
             settings.inkColor,
             row.op,
             row.isBold
           );
-          const isHp001 = settings.fontId.startsWith('hp001-');
-          const effectiveSkew = isHp001
-            ? Math.max(0, settings.slantAngle - 10)
-            : settings.slantAngle;
           const skewTransform =
-            effectiveSkew > 0
-              ? `translate(${startX}, ${baselineY}) skewX(${-effectiveSkew}) translate(${-startX}, ${-baselineY})`
+            settings.slantAngle > 0
+              ? `translate(${tx}, ${baselineY}) skewX(${-settings.slantAngle}) translate(${-tx}, ${-baselineY})`
               : undefined;
+
+          const lcdText =
+            settings.hp001Join && settings.fontId.startsWith('hp001-')
+              ? joinHp001Text(row.text)
+              : row.text;
 
           return (
             <text
               key={`lcd-${idx}`}
-              x={startX}
+              x={tx}
               y={baselineY}
               fontFamily={fontFamily}
               fontSize={fontSize}
               transform={skewTransform}
               {...styleProps}
             >
-              {row.text}
+              {renderHp001Content(lcdText, fontSize, settings.fontId)}
             </text>
           );
         })}
       </g>
 
-      {/* Speed tracking footer table */}
-      {settings.mode === 'ren-toc-do' && (
-        <g transform={`translate(${x}, ${height - m - speedBoxH})`}>
-          <rect
-            x={0}
-            y={0}
-            width={w}
-            height={speedBoxH}
-            rx={1.5}
-            fill="#f8fafc"
-            stroke="#006B54"
-            strokeWidth={0.35}
-          />
-          <text
-            x={3}
-            y={5.2}
-            fontFamily="'Be Vietnam Pro', sans-serif"
-            fontSize={3.1}
-            fontWeight={700}
-            fill="#006B54"
-          >
-            BẢNG THEO DÕI TỐC ĐỘ VIẾT
-          </text>
-          <g fontFamily="'Be Vietnam Pro', sans-serif" fontSize={2.8} fill="#334155">
-            <text x={3} y={11.5}>Bắt đầu: ..... : .....</text>
-            <text x={w * 0.27} y={11.5}>Kết thúc: ..... : .....</text>
-            <text x={w * 0.53} y={11.5}>Tổng thời gian: ......... phút</text>
-            <text x={w * 0.8} y={11.5}>Tốc độ: ...... chữ/phút</text>
-            <text x={3} y={19}>Nhận xét của thầy/cô hoặc phụ huynh: ...........................................................................................................</text>
+      {/* Speed tracking footer table (5-column x 6-row table matching hoclieu.app) */}
+      {settings.mode === 'ren-toc-do' && (() => {
+        const tableY = height - m - speedBoxH + 2;
+        const rowH = 7.4;
+        const colPcts = [0, 0.1, 0.3, 0.52, 0.76, 1];
+        const headers = ['Lần', 'Ngày', 'Thời gian (phút)', 'Số chữ đã chép', 'Số chữ mỗi phút'];
+        const tableTop = 7;
+        const tableH = rowH * 6;
+        return (
+          <g transform={`translate(${x}, ${tableY})`}>
+            <rect x={0} y={-2} width={w} height={speedBoxH} fill="#ffffff" />
+            <text
+              x={0}
+              y={4}
+              fontFamily="'Be Vietnam Pro', sans-serif"
+              fontSize={4}
+              fontWeight={700}
+              fill="#0f172a"
+            >
+              Bảng theo dõi tốc độ viết
+            </text>
+            {/* Header row background */}
+            <rect x={0} y={tableTop} width={w} height={rowH} fill="#f1f5f9" />
+            {/* Outer border */}
+            <rect
+              x={0}
+              y={tableTop}
+              width={w}
+              height={tableH}
+              fill="none"
+              stroke="#1e293b"
+              strokeWidth={0.3}
+            />
+            {/* Horizontal lines */}
+            {[1, 2, 3, 4, 5].map((r) => (
+              <line
+                key={`shr-${r}`}
+                x1={0}
+                y1={tableTop + r * rowH}
+                x2={w}
+                y2={tableTop + r * rowH}
+                stroke="#1e293b"
+                strokeWidth={0.24}
+              />
+            ))}
+            {/* Vertical lines */}
+            {colPcts.slice(1, -1).map((pct, ci) => (
+              <line
+                key={`svc-${ci}`}
+                x1={w * pct}
+                y1={tableTop}
+                x2={w * pct}
+                y2={tableTop + tableH}
+                stroke="#1e293b"
+                strokeWidth={0.24}
+              />
+            ))}
+            {/* Column headers */}
+            {headers.map((label, ci) => (
+              <text
+                key={`sh-${ci}`}
+                x={w * ((colPcts[ci] + colPcts[ci + 1]) / 2)}
+                y={tableTop + rowH * 0.65}
+                textAnchor="middle"
+                fontFamily="'Be Vietnam Pro', sans-serif"
+                fontSize={3}
+                fontWeight={700}
+                fill="#0f172a"
+              >
+                {label}
+              </text>
+            ))}
+            {/* Numbered rows 1..5 */}
+            {[1, 2, 3, 4, 5].map((n) => (
+              <text
+                key={`sn-${n}`}
+                x={w * 0.05}
+                y={tableTop + n * rowH + rowH * 0.65}
+                textAnchor="middle"
+                fontFamily="'Be Vietnam Pro', sans-serif"
+                fontSize={3}
+                fill="#334155"
+              >
+                {n}
+              </text>
+            ))}
           </g>
-        </g>
-      )}
+        );
+      })()}
 
       {settings.footerText.trim() && (
         <text
