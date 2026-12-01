@@ -142,12 +142,8 @@ function transformWord(word: string): string {
     const prev = i > 0 && isLetter(chars[i - 1]) ? infos[i - 1] : null;
     const next = i < chars.length - 1 && isLetter(chars[i + 1]) ? infos[i + 1] : null;
 
-    // High top-left connecting tails after toned o / ô / ơ (e.g. nói, rồi, người, bốn, tròn, xóm, tốt, một)
+    // High top-left connecting tails after toned o / ô / ơ (e.g. bốn, tròn, xóm, tốt, một)
     if (!cur.isCap && prev && O_GROUP.has(prev.base)) {
-      if (cur.base === 'i' && cur.tone === 0 && !next) {
-        out.push(fromCodes(956));
-        continue;
-      }
       if (cur.base === 'n' && (!next || next.base === 'g')) {
         out.push(fromCodes(918));
         continue;
