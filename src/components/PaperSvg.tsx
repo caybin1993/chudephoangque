@@ -39,7 +39,7 @@ function renderHp001Content(text: string, fontSize: number, isHp001: boolean): R
   return parts.map((part, idx) => {
     if (idx === 0) return <React.Fragment key={idx}>{part}</React.Fragment>;
     const isQuPart = part.startsWith('\u03C0');
-    const dx = isQuPart ? -fontSize * 0.095 : fontSize * 0.06;
+    const dx = isQuPart ? -fontSize * 0.045 : fontSize * 0.06;
     return (
       <tspan key={idx} dx={dx}>
         {part}
