@@ -34,6 +34,7 @@ import {
   DEFAULT_TAP_VIET,
   DEFAULT_TIENG_ANH,
 } from './data/presets';
+import { joinHp001Text } from './utils/hp001Join';
 import {
   GiayOLySvg,
   LuyenChuDepSvg,
@@ -192,7 +193,7 @@ const MiniToolPreview: React.FC<{ id: ToolId }> = ({ id }) => {
           157 bài • Lớp 1–5
         </text>
         <text x="16" y="53" fontFamily="'HP001 4 Hang Normal', cursive" fontSize="34" fill="#1e293b">
-          a ă â • Bà ăn na.
+          {joinHp001Text('a ă â  Bà ăn na.')}
         </text>
       </svg>
     );
@@ -228,13 +229,13 @@ const MiniToolPreview: React.FC<{ id: ToolId }> = ({ id }) => {
         ))}
         <line x1="20" y1="3" x2="20" y2="83" stroke="#ef4444" strokeWidth="1" strokeOpacity="0.65" />
         <text
-          x="26"
+          x="24"
           y="53"
           fontFamily="'HP001 4 Hang Normal', cursive"
-          fontSize="49"
+          fontSize="44"
           fill="#1e293b"
         >
-          Con yêu mẹ
+          {joinHp001Text('Con yêu mẹ')}
         </text>
       </svg>
     );
@@ -361,7 +362,7 @@ const MiniToolPreview: React.FC<{ id: ToolId }> = ({ id }) => {
           fill="#1d4ed8"
           transform="translate(16, 63) skewX(-10) translate(-16, -63)"
         >
-          Nét chữ nết người
+          {joinHp001Text('Nét chữ nết người')}
         </text>
       </svg>
     );
