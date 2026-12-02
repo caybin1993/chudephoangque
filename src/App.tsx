@@ -434,6 +434,7 @@ export default function App() {
   const [zoom, setZoom] = useState(100);
   const [exporting, setExporting] = useState(false);
   const [visitStats, setVisitStats] = useState<VisitStats | null>(null);
+  const [showVisitStats, setShowVisitStats] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -870,8 +871,15 @@ export default function App() {
           <footer className="home-footer">
             <div className="footer-main">
               <div className="footer-tagline">
-                <span className="footer-brand">LUYENCHUDEPHOANGQUE.COM</span> - Đồng hành cùng giáo
-                viên, phụ huynh và học sinh rèn nét chữ đẹp mỗi ngày.
+                <button
+                  type="button"
+                  className="footer-brand footer-brand-btn"
+                  onClick={() => setShowVisitStats((prev) => !prev)}
+                  title="Bấm để xem / ẩn thống kê lượt truy cập"
+                >
+                  LUYENCHUDEPHOANGQUE.COM
+                </button>{' '}
+                - Đồng hành cùng giáo viên, phụ huynh và học sinh rèn nét chữ đẹp mỗi ngày.
               </div>
               <div className="footer-contact-list">
                 <div className="footer-contact-item">
@@ -917,7 +925,7 @@ export default function App() {
                 </svg>
                 <span>Facebook Cô Lụa</span>
               </a>
-              {visitStats && (
+              {showVisitStats && visitStats && (
                 <div className="footer-visit-badge" title="Thống kê lượt truy cập website">
                   <span className="visit-stat-pill">
                     <Eye size={14} />
