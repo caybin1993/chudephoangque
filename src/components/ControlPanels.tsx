@@ -242,6 +242,36 @@ export const TapVietControls: React.FC<{
         )}
 
         <div>
+          <div className="field-label">
+            <span>Khoảng cách chữ (ô ly)</span>
+            <span className="field-val">
+              {String(settings.wordSpacingCells).replace('.', ',')} ô ly
+            </span>
+          </div>
+          <div className="pill-group" style={{ marginBottom: 6 }}>
+            {[1, 1.5, 2, 2.5, 3, 4].map((sp) => (
+              <button
+                key={sp}
+                type="button"
+                className={`pill-btn ${settings.wordSpacingCells === sp ? 'active' : ''}`}
+                onClick={() => set('wordSpacingCells', sp)}
+              >
+                {String(sp).replace('.', ',')} ô
+              </button>
+            ))}
+          </div>
+          <input
+            type="range"
+            className="range-input"
+            min={0.5}
+            max={6}
+            step={0.5}
+            value={settings.wordSpacingCells}
+            onChange={(e) => set('wordSpacingCells', Number(e.target.value))}
+          />
+        </div>
+
+        <div>
           <div className="field-label">Kiểu nét tô</div>
           <div className="pill-group">
             {TRACE_STYLES.map((st) => (
@@ -1286,6 +1316,36 @@ export const LuyenChuDepControls: React.FC<{
             Nối nét chữ theo chuẩn HP001 (ơ-i, o-n, y-ê…)
           </label>
         )}
+
+        <div>
+          <div className="field-label">
+            <span>Khoảng cách chữ (ô ly)</span>
+            <span className="field-val">
+              {String(settings.wordSpacingCells).replace('.', ',')} ô ly
+            </span>
+          </div>
+          <div className="pill-group" style={{ marginBottom: 6 }}>
+            {[1, 1.5, 2, 2.5, 3, 4].map((sp) => (
+              <button
+                key={sp}
+                type="button"
+                className={`pill-btn ${settings.wordSpacingCells === sp ? 'active' : ''}`}
+                onClick={() => set('wordSpacingCells', sp)}
+              >
+                {String(sp).replace('.', ',')} ô
+              </button>
+            ))}
+          </div>
+          <input
+            type="range"
+            className="range-input"
+            min={0.5}
+            max={6}
+            step={0.5}
+            value={settings.wordSpacingCells}
+            onChange={(e) => set('wordSpacingCells', Number(e.target.value))}
+          />
+        </div>
       </div>
 
       <div className="control-group">

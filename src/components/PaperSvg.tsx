@@ -81,9 +81,17 @@ let measureCanvasCtx: CanvasRenderingContext2D | null = null;
 
 /**
  * Measures the true rendered millimeter width of a string in the active font
- * using an offscreen Canvas 2D context, with a safe heuristic fallback.
+ * using an offscreen Canvas 2D context, with optional SVG wordSpacing delta.
  */
-function measureTextMm(text: string, fontFamily: string, fontSizeMm: number, fontId: string): number {
+function measureTextMm(
+  text: string,
+  fontFamily: string,
+  fontSizeMm: number,
+  fontId: string,
+  wordSpacingDeltaMm = 0
+): number {
+  const spaceCount = wordSpacingDeltaMm !== 0 ? (text.match(/ /g) || []).length : 0;
+  const extraSpace = spaceCount * wordSpacingDeltaMm;
   if (typeof document !== 'undefined') {
     if (!measureCanvasCtx) {
       const c = document.createElement('canvas');
@@ -94,11 +102,28 @@ function measureTextMm(text: string, fontFamily: string, fontSizeMm: number, fon
       measureCanvasCtx.font = `400 ${refPx}px ${fontFamily}`;
       const wPx = measureCanvasCtx.measureText(text).width;
       if (wPx > 0) {
-        return (wPx / refPx) * fontSizeMm * 1.03; // +3% safety breathing margin
+        return Math.max(0.1, (wPx / refPx) * fontSizeMm * 1.03 + extraSpace);
       }
     }
   }
-  return text.length * fontSizeMm * getCharWidthFactor(fontId);
+  return Math.max(0.1, text.length * fontSizeMm * getCharWidthFactor(fontId) + extraSpace);
+}
+
+/**
+ * Computes the exact SVG `wordSpacing` delta (in mm) so that spaces between words
+ * equal `wordSpacingCells * cellMm` (default: 1.5 ô ly).
+ */
+function computeWordSpacingDeltaMm(
+  wordSpacingCells: number | undefined,
+  cellMm: number,
+  fontFamily: string,
+  fontSizeMm: number,
+  fontId: string
+): number {
+  const cells = typeof wordSpacingCells === 'number' && wordSpacingCells > 0 ? wordSpacingCells : 1.5;
+  const naturalSpace = measureTextMm(' ', fontFamily, fontSizeMm, fontId) / 1.03;
+  const targetGap = cells * cellMm;
+  return Number((targetGap - naturalSpace).toFixed(3));
 }
 
 /**
@@ -110,14 +135,15 @@ function wrapLinesToWidth(
   usableWidthMm: number,
   fontFamily: string,
   fontSizeMm: number,
-  fontId: string
+  fontId: string,
+  wordSpacingDeltaMm = 0
 ): string[] {
   const result: string[] = [];
 
   for (const raw of rawLines) {
     const trimmed = raw.trim();
     if (!trimmed) continue;
-    if (measureTextMm(trimmed, fontFamily, fontSizeMm, fontId) <= usableWidthMm) {
+    if (measureTextMm(trimmed, fontFamily, fontSizeMm, fontId, wordSpacingDeltaMm) <= usableWidthMm) {
       result.push(trimmed);
       continue;
     }
@@ -126,14 +152,14 @@ function wrapLinesToWidth(
     let current = '';
     for (const word of words) {
       const candidate = current ? `${current} ${word}` : word;
-      if (measureTextMm(candidate, fontFamily, fontSizeMm, fontId) <= usableWidthMm) {
+      if (measureTextMm(candidate, fontFamily, fontSizeMm, fontId, wordSpacingDeltaMm) <= usableWidthMm) {
         current = candidate;
       } else {
         if (current) {
           result.push(current);
         }
         // If a single word is wider than the entire line, split by character
-        if (measureTextMm(word, fontFamily, fontSizeMm, fontId) > usableWidthMm) {
+        if (measureTextMm(word, fontFamily, fontSizeMm, fontId, wordSpacingDeltaMm) > usableWidthMm) {
           let chunk = '';
           for (const ch of word) {
             if (measureTextMm(chunk + ch, fontFamily, fontSizeMm, fontId) <= usableWidthMm) {
@@ -922,17 +948,29 @@ export const TapVietSvg: React.FC<{
               : unitRawText;
           const baselineY = contentY + rIdx * L.bandHeight + L.baselineOffsetCells * L.cellH;
           const scaleX = settings.letterWidthMode === 'tron-li' ? 1.22 : 1;
+          const wordSpacingCells = settings.wordSpacingCells ?? 1.5;
+          const wordSpacingDelta = computeWordSpacingDeltaMm(
+            wordSpacingCells,
+            L.cellW,
+            fontFamily,
+            fontSize,
+            settings.fontId
+          );
           const rawWordW = Math.max(
             fontSize * 0.55,
-            measureTextMm(displayText, fontFamily, fontSize, settings.fontId)
+            measureTextMm(displayText, fontFamily, fontSize, settings.fontId, wordSpacingDelta)
           );
           const wordW = rawWordW * scaleX;
           const isSingleChar = unitRawText.trim().length === 1;
           const gapW = isSingleChar
-            ? Math.max(fontSize * 1.15, L.cellW * 5.6)
+            ? wordSpacingCells === 1.5
+              ? Math.max(fontSize * 1.15, L.cellW * 5.6)
+              : Math.max(L.cellW * wordSpacingCells, L.cellW * 1.5)
             : isRepeatedTokenRow
-            ? Math.max(fontSize * 0.9, L.cellW * 5)
-            : Math.max(fontSize * 0.65, L.cellW * 3);
+            ? wordSpacingCells === 1.5
+              ? Math.max(fontSize * 0.9, L.cellW * 5)
+              : Math.max(L.cellW * wordSpacingCells, L.cellW * 1.5)
+            : Math.max(L.cellW * wordSpacingCells * 1.5, L.cellW * 2.5);
 
           const vBoldCells = settings.verticalBoldEvery > 0 ? settings.verticalBoldEvery : L.boldEvery;
           const vStep = vBoldCells * L.cellW;
@@ -1041,6 +1079,7 @@ export const TapVietSvg: React.FC<{
                     y={baselineY}
                     fontFamily={fontFamily}
                     fontSize={fontSize}
+                    wordSpacing={!isRepeatedTokenRow ? wordSpacingDelta : undefined}
                     transform={widthTransform}
                     {...styleProps}
                   >
@@ -2147,6 +2186,14 @@ export const LuyenChuDepSvg: React.FC<{
               ? joinHp001Text(row.text)
               : row.text;
 
+          const lcdWordSpacingDelta = computeWordSpacingDeltaMm(
+            settings.wordSpacingCells ?? 1.5,
+            cell,
+            fontFamily,
+            fontSize,
+            settings.fontId
+          );
+
           return (
             <text
               key={`lcd-${idx}`}
@@ -2154,6 +2201,7 @@ export const LuyenChuDepSvg: React.FC<{
               y={baselineY}
               fontFamily={fontFamily}
               fontSize={fontSize}
+              wordSpacing={lcdWordSpacingDelta}
               transform={skewTransform}
               {...styleProps}
             >

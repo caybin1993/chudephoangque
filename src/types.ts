@@ -107,6 +107,8 @@ export interface TapVietSettings {
   snapVerticalMode: 'khong' | 'dau-mau' | 'net-khuyet';
   /** Nối nét chữ theo chuẩn HP001 (ơ-i, o-n, y-ê...) */
   hp001Join: boolean;
+  /** Khoảng cách giữa các chữ / tiếng tính theo ô ly (mặc định 1.5 ô ly) */
+  wordSpacingCells: number;
 }
 
 export interface GiayOLySettings {
@@ -175,6 +177,8 @@ export interface LuyenChuDepSettings {
   paperSize: PaperSizeId;
   marginMm: number;
   hp001Join: boolean;
+  /** Khoảng cách giữa các chữ / tiếng tính theo ô ly (mặc định 1.5 ô ly) */
+  wordSpacingCells: number;
 }
 
 export interface TiengAnhSettings {

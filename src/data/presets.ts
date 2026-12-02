@@ -443,6 +443,7 @@ export const DEFAULT_TAP_VIET: TapVietSettings = {
   verticalBoldEvery: 4,
   snapVerticalMode: 'khong',
   hp001Join: true,
+  wordSpacingCells: 1.5,
 };
 
 export const DEFAULT_GIAY_O_LY: GiayOLySettings = {
@@ -522,6 +523,7 @@ export const DEFAULT_LUYEN_CHU_DEP: LuyenChuDepSettings = {
   paperSize: 'A4',
   marginMm: 12,
   hp001Join: true,
+  wordSpacingCells: 1.5,
 };
 
 export const DEFAULT_TIENG_ANH: TiengAnhSettings = {
