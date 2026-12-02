@@ -34,6 +34,9 @@ export function getPaperDims(paperSize: PaperSizeId, orientation: Orientation) {
  */
 const HP001_CLEAN_E_RE = /^[\u0384\u02DB\u02DD\u02DE\u02C7\u2212\u01D8-\u01DD]/;
 const HP001_MID_E_PAIR_RE = /(?=[gcpqGmn\u01DF][\u0384\u02DB\u02DD\u02DE\u02C7\u2212\u01D8-\u01DD])/;
+// Uppercase O, Ô, Ơ (all 6 tones) and D, Đ curve inward at y≈420, so bridge 454 (\u01C6) + following i/u/ư
+// slides left by ~98 units (-0.048em) to embed cleanly into their lower-right belly with zero gap.
+const HP001_BRIDGE_PULL_RE = /(?<=[OÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢDĐ])(?=\u01C6)/;
 
 function renderHp001Content(text: string, fontSize: number, fontId: string): React.ReactNode {
   if (!fontId.startsWith('hp001-')) return text;
@@ -41,16 +44,19 @@ function renderHp001Content(text: string, fontSize: number, fontId: string): Rea
   const hasOc = /[ớờởỡợ]c/i.test(text);
   const hasQu = isBoldHp001 && /[qQ]\u03C0/.test(text);
   const hasMidE = HP001_MID_E_PAIR_RE.test(text);
-  if (!hasOc && !hasQu && !hasMidE) return text;
+  const hasBridgePull = HP001_BRIDGE_PULL_RE.test(text);
+  if (!hasOc && !hasQu && !hasMidE && !hasBridgePull) return text;
 
   const pattern = isBoldHp001
-    ? /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])|(?<=[qQ])(?=\u03C0)|(?<=[gcpqGmn\u01DF])(?=[\u0384\u02DB\u02DD\u02DE\u02C7\u2212\u01D8-\u01DD])/
-    : /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])|(?<=[gcpqGmn\u01DF])(?=[\u0384\u02DB\u02DD\u02DE\u02C7\u2212\u01D8-\u01DD])/;
+    ? /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])|(?<=[qQ])(?=\u03C0)|(?<=[gcpqGmn\u01DF])(?=[\u0384\u02DB\u02DD\u02DE\u02C7\u2212\u01D8-\u01DD])|(?<=[OÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢDĐ])(?=\u01C6)/
+    : /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])|(?<=[gcpqGmn\u01DF])(?=[\u0384\u02DB\u02DD\u02DE\u02C7\u2212\u01D8-\u01DD])|(?<=[OÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢDĐ])(?=\u01C6)/;
   const parts = text.split(pattern);
   return parts.map((part, idx) => {
     if (idx === 0) return <React.Fragment key={idx}>{part}</React.Fragment>;
     let dx = fontSize * 0.06;
-    if (isBoldHp001 && part.startsWith('\u03C0')) {
+    if (part.startsWith('\u01C6')) {
+      dx = -fontSize * 0.048;
+    } else if (isBoldHp001 && part.startsWith('\u03C0')) {
       dx = -fontSize * 0.084;
     } else if (HP001_CLEAN_E_RE.test(part)) {
       dx = isBoldHp001 ? -fontSize * 0.02 : -fontSize * 0.032;
