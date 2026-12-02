@@ -143,8 +143,12 @@ const UPPER_BEFORE_E: Record<string, number> = {
 // o before e (all 6 tones)
 const O_BEFORE_E: number[] = [966, 319, 320, 356, 366, 367];
 
-// e after consonants / b / v / o -> short clean entry without crossing tail
-const E_AFTER_CONS: number[] = [970, 271, 280, 983, 984, 283];
+// e after high-exit b / v / o -> high-entry e (970, 271, 280, 983, 984, 283)
+const E_AFTER_BVO: number[] = [970, 271, 280, 983, 984, 283];
+
+// e after low-exit consonants (k, gh, ch, x, d, đ, l, r, kh, nh, ph, th, tr, m, n, t, h, c, p, g, s, u, G, H, K, L, M, R)
+// Clean low-entry e without protruding left tail (lsb=+27, verified in all 4 HP001 fonts!)
+const E_CLEAN_AFTER_CONS: number[] = [900, 731, 733, 734, 711, 8722];
 
 // ê after y / Y / u / i / consonants (all 6 tones: 472..477)
 const E_HAT_AFTER_Y: number[] = [472, 473, 474, 475, 476, 477];
@@ -351,16 +355,27 @@ function transformWord(word: string): string {
       continue;
     }
 
-    // 15. e / é / è / ẻ / ẽ / ẹ after high-exit b / v (and o handled above) -> high-entry e (970/271/280/983/984/283)
-    // All other consonants (k, gh, ch, x, d, đ, l, r, m, n, t, h, c, p, g...) already flow seamlessly
-    // into standard e/é/è/ẻ/ẽ/ẹ via their shortened right-tail variants (915, 905, 904, 922, 910, 913, 916...)!
-    if (!cur.isCap && cur.base === 'e' && prev && !prev.isCap && (prev.base === 'b' || prev.base === 'v')) {
-      if (cur.tone === 0 && !next) {
-        out.push(fromCodes(968));
-      } else {
-        out.push(fromCodes(E_AFTER_CONS[cur.tone]));
+    // 15. e / é / è / ẻ / ẽ / ẹ joining:
+    //  - After high-exit b / v (and o handled above): high-entry e (970/271/280/983/984/283, final 968)
+    //  - After low-exit consonants & capitals with rightward tail (k, gh, ch, x, d, đ, l, r, m, n, t, h, c, p, g, s, u, G, H, K, L, M, R):
+    //    clean low-entry e (900/731/733/734/711/8722) with zero protruding left tail so strokes never double-cross!
+    if (!cur.isCap && cur.base === 'e' && prev) {
+      if (!prev.isCap && (prev.base === 'b' || prev.base === 'v')) {
+        if (cur.tone === 0 && !next) {
+          out.push(fromCodes(968));
+        } else {
+          out.push(fromCodes(E_AFTER_BVO[cur.tone]));
+        }
+        continue;
       }
-      continue;
+      if (
+        !prev.isCap
+          ? ['k', 'h', 'x', 'd', 'đ', 'l', 'r', 'm', 'n', 't', 'c', 'p', 'g', 's', 'u'].includes(prev.base)
+          : ['g', 'h', 'k', 'l', 'm', 'r'].includes(prev.base)
+      ) {
+        out.push(fromCodes(E_CLEAN_AFTER_CONS[cur.tone]));
+        continue;
+      }
     }
 
     // 16. ê after b, v, s, y, Y, u, i or consonants -> clean joined ê
