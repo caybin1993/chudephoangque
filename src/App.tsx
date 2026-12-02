@@ -1,12 +1,14 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Award,
+  BarChart3,
   BookMarked,
   BookOpen,
   Clock,
   Download,
   ExternalLink,
+  Eye,
   Feather,
   Grid,
   Home,
@@ -63,6 +65,7 @@ import {
 import { BaiTapControls } from './components/BaiTapPanel';
 import { LESSONS_157, WritingLesson } from './data/lessons157';
 import { exportSvgsToPdf, triggerNativePrint } from './utils/exportPdf';
+import { trackAndLoadVisits, VisitStats } from './utils/visitCounter';
 
 type GradeFilter = 'all' | 'mam-non' | 'tieu-hoc' | 'thcs' | 'tieng-anh';
 type AppView = 'home' | 'lien-he' | ToolId;
@@ -430,6 +433,18 @@ export default function App() {
   const [gradeFilter, setGradeFilter] = useState<GradeFilter>('all');
   const [zoom, setZoom] = useState(100);
   const [exporting, setExporting] = useState(false);
+  const [visitStats, setVisitStats] = useState<VisitStats | null>(null);
+  const [showVisitStats, setShowVisitStats] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    trackAndLoadVisits().then((stats) => {
+      if (active) setVisitStats(stats);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [tapViet, setTapViet] = useState<TapVietSettings>(DEFAULT_TAP_VIET);
   const [selectedLessonId, setSelectedLessonId] = useState<string>(LESSONS_157[0].id);
@@ -856,8 +871,15 @@ export default function App() {
           <footer className="home-footer">
             <div className="footer-main">
               <div className="footer-tagline">
-                <span className="footer-brand">LUYENCHUDEPHOANGQUE.COM</span> - Đồng hành cùng giáo
-                viên, phụ huynh và học sinh rèn nét chữ đẹp mỗi ngày.
+                <button
+                  type="button"
+                  className="footer-brand footer-brand-btn"
+                  onClick={() => setShowVisitStats((prev) => !prev)}
+                  title="Bấm để xem / ẩn thống kê lượt truy cập"
+                >
+                  LUYENCHUDEPHOANGQUE.COM
+                </button>{' '}
+                - Đồng hành cùng giáo viên, phụ huynh và học sinh rèn nét chữ đẹp mỗi ngày.
               </div>
               <div className="footer-contact-list">
                 <div className="footer-contact-item">
@@ -903,6 +925,21 @@ export default function App() {
                 </svg>
                 <span>Facebook Cô Lụa</span>
               </a>
+              {showVisitStats && visitStats && (
+                <div className="footer-visit-badge" title="Thống kê lượt truy cập website">
+                  <span className="visit-stat-pill">
+                    <Eye size={14} />
+                    <span>Tổng truy cập:</span>
+                    <strong>{visitStats.total.toLocaleString('vi-VN')}</strong>
+                  </span>
+                  <span className="visit-stat-sep" aria-hidden="true">•</span>
+                  <span className="visit-stat-pill">
+                    <BarChart3 size={14} />
+                    <span>Hôm nay:</span>
+                    <strong>{visitStats.today.toLocaleString('vi-VN')}</strong>
+                  </span>
+                </div>
+              )}
             </div>
           </footer>
         </main>
@@ -1234,6 +1271,37 @@ export default function App() {
             </div>
           </section>
         </main>
+      )}
+
+      {/* Floating Zalo Logo Button (fixed to viewport on Home Page) */}
+      {activeView === 'home' && (
+        <a
+          href="https://zalo.me/0971993498"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="floating-zalo-btn no-print"
+          aria-label="Nhắn Zalo Cô Lụa (0971.993.498)"
+          title="Nhắn Zalo Cô Lụa: 0971.993.498"
+        >
+          <span className="floating-zalo-pulse" aria-hidden="true" />
+          <span className="floating-zalo-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="24" cy="24" r="24" fill="#0068FF" />
+              <text
+                x="24"
+                y="29.5"
+                textAnchor="middle"
+                fontFamily="'Inter', 'Be Vietnam Pro', sans-serif"
+                fontSize="16"
+                fontWeight="800"
+                fill="#ffffff"
+                letterSpacing="-0.5"
+              >
+                Zalo
+              </text>
+            </svg>
+          </span>
+        </a>
       )}
     </div>
   );
