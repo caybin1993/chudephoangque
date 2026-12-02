@@ -926,13 +926,13 @@ export const TapVietSvg: React.FC<{
       <defs>
         <clipPath id={`${svgId}-text-clip`}>
           <rect
-            x={contentX}
-            y={contentY}
-            width={contentW}
+            x={contentX - L.cellW * 0.5}
+            y={contentY - L.cellH * 2.2}
+            width={contentW + L.cellW}
             height={
-              L.isFull
+              (L.isFull
                 ? L.height - L.marginY * 2 - headerH
-                : totalBands * L.bandHeight + L.extraBottomCells * L.cellH
+                : totalBands * L.bandHeight + L.extraBottomCells * L.cellH) + L.cellH * 2.5
             }
           />
         </clipPath>

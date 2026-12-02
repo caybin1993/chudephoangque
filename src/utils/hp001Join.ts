@@ -61,7 +61,11 @@ const fromCodes = (...codes: number[]) => String.fromCharCode(...codes);
 const O_GROUP = new Set(['o', 'ô', 'ơ']);
 const E_GROUP = new Set(['e', 'ê']);
 const HIGH_EXIT_LOWER = new Set(['b', 'v', 's']);
-const HIGH_EXIT_UPPER = new Set(['B', 'C', 'D', 'Đ', 'G', 'S', 'T', 'V', 'X']);
+const HIGH_EXIT_UPPER = new Set(['B', 'C', 'D', 'Đ', 'E', 'Ê', 'G', 'I', 'O', 'Ô', 'Ơ', 'S', 'T', 'V', 'X']);
+// Capitals/lowercase with positive rsb (+68..+128) that require bridge stroke 454 before high-entry i/u/ư
+const BRIDGE_454_BEFORE_IU = new Set(['B', 'C', 'D', 'Đ', 'E', 'Ê', 'I', 'O', 'Ô', 'Ơ', 'T', 'X']);
+// Uppercase vowels O, Ô, Ơ, E, Ê, I (any tone) that join into coda n, m, t, p, c, ch, nh
+const UPPER_VOWEL_JOIN_BASES = new Set(['o', 'ô', 'ơ', 'e', 'ê', 'i']);
 
 // 3-char pre-joined ligatures
 const LIGATURES_3: Record<string, number> = {
@@ -71,10 +75,10 @@ const LIGATURES_3: Record<string, number> = {
   oọc: 493,
 };
 
-// 2-char pre-joined vowel+coda ligatures (verified in HP001_4_hang & HP001_5_hang)
+// 2-char pre-joined vowel+coda ligatures (verified in all 4 HP001 fonts)
 const LIGATURES_2: Record<string, number> = {
-  // ơ-i / o-i / ô-i
-  ơi: 928, ới: 414, ời: 415,
+  // ơ-i / o-i / ô-i (all 6 tones)
+  ơi: 928, ới: 414, ời: 415, ởi: 9643, ỡi: 491, ợi: 9702,
   oi: 929, ói: 256, òi: 257, ỏi: 264, õi: 265, ọi: 266,
   ôi: 267, ối: 274, ồi: 275, ổi: 276, ỗi: 277, ội: 278,
 
@@ -100,14 +104,15 @@ const LIGATURES_2: Record<string, number> = {
 
   // o-c / ơ-c / ô-c
   oc: 927, óc: 329, ọc: 460,
-  ơc: 941,
-  ốc: 976, ộc: 977,
+  ơc: 941, ớc: 976, ợc: 977,
+  ôc: 8243, ốc: 492, ộc: 8467,
 
   // ơ-u
   ơu: 939, ớu: 372, ợu: 373,
 
-  // o-a / o-ă
-  oa: 926, óa: 418, òa: 419, ỏa: 420, õa: 421, ọa: 422, oá: 488, oạ: 306,
+  // o-a / o-ă (both old & new orthography)
+  oa: 926, óa: 418, òa: 419, ỏa: 420, õa: 421, ọa: 422,
+  oá: 488, oà: 9830, oả: 9834, oã: 9835, oạ: 306,
   oă: 281, oắ: 307, oằ: 380, oẳ: 383, oẵ: 395, oặ: 480,
 };
 
@@ -205,31 +210,40 @@ function transformWord(word: string): string {
       }
     }
 
-    // 2. Capitalized 'Gh' digraph (Ghế -> 374, Ghi -> 375)
-    if (cur.raw === 'G' && next && !next.isCap && next.base === 'h') {
-      if (next2 && E_GROUP.has(next2.base)) {
-        out.push(fromCodes(374));
-        i += 1;
-        continue;
+    // 2. Capitalized 'Gh' digraph (Ghế -> 374, Ghi -> 375) & 'G' before i/u/ư -> 973 (Gió, Giữ, Gửi)
+    if (cur.raw === 'G' && next && !next.isCap) {
+      if (next.base === 'h') {
+        if (next2 && E_GROUP.has(next2.base)) {
+          out.push(fromCodes(374));
+          i += 1;
+          continue;
+        }
+        if (!next2 || next2.base === 'i') {
+          out.push(fromCodes(375));
+          i += 1;
+          continue;
+        }
       }
-      if (!next2 || next2.base === 'i') {
-        out.push(fromCodes(375));
-        i += 1;
+      if (next.base === 'i' || next.base === 'u' || next.base === 'ư') {
+        out.push(fromCodes(973));
         continue;
       }
     }
+
+    const prevUpperVowelJoin = prev !== null && prev.isCap && UPPER_VOWEL_JOIN_BASES.has(prev.base);
 
     // 3. Lowercase 2-letter consonant digraphs (kh, nh, ch, gh, ph, th)
     if (!cur.isCap && next && !next.isCap) {
       const pair = cur.base + next.base;
       const dg = DIGRAPHS_LOWER[pair];
       if (dg) {
+        const prefix = prevUpperVowelJoin && (pair === 'ch' || pair === 'nh') ? fromCodes(454) : '';
         if (next2 && E_GROUP.has(next2.base)) {
-          out.push(fromCodes(dg.beforeE));
+          out.push(prefix + fromCodes(dg.beforeE));
         } else if (!next2 && prev && dg.final) {
-          out.push(fromCodes(dg.final));
+          out.push(prefix + fromCodes(dg.final));
         } else {
-          out.push(fromCodes(dg.normal));
+          out.push(prefix + fromCodes(dg.normal));
         }
         i += 1;
         continue;
@@ -285,14 +299,46 @@ function transformWord(word: string): string {
       continue;
     }
 
-    // 9. High top-left connecting tails after lowercase toned o / ô / ơ not covered by 2-letter ligatures
+    // 9. Coda joining after uppercase vowels O, Ô, Ơ, E, Ê, I (any tone: Ông, Ơn, Ôm, Ớt, Ốp, Ốc, Em, Êm, Ít, Ép...)
+    if (!cur.isCap && prevUpperVowelJoin) {
+      if (cur.base === 'n' && (!next || next.base === 'g')) {
+        out.push(fromCodes(457, 459));
+        continue;
+      }
+      if (cur.base === 'm' && !next) {
+        out.push(fromCodes(457, 458, 459));
+        continue;
+      }
+      if (cur.base === 't' && !next) {
+        out.push(fromCodes(942));
+        continue;
+      }
+      if (cur.base === 'p' && !next) {
+        out.push(fromCodes(454, 456));
+        continue;
+      }
+      if (cur.base === 'c' && !next) {
+        out.push(fromCodes(454, 99));
+        continue;
+      }
+    }
+
+    // 9b. High top-left connecting tails after lowercase toned o / ô / ơ not covered by 2-letter ligatures
     if (!cur.isCap && prev && !prev.isCap && O_GROUP.has(prev.base)) {
       if (cur.base === 'i' && cur.tone === 0 && !next) {
-        out.push(fromCodes(321)); // Dotted cursive i with high top-left connecting tail
+        out.push(fromCodes(321));
         continue;
       }
       if (cur.base === 'u' && cur.tone === 0 && !next) {
         out.push(fromCodes(943));
+        continue;
+      }
+      if (cur.base === 't' && !next) {
+        out.push(fromCodes(932, 942)); // e.g. ỏt, òt, ởt
+        continue;
+      }
+      if (cur.base === 'p' && !next) {
+        out.push(fromCodes(932, 456)); // e.g. ỏp, òp, ởp
         continue;
       }
     }
@@ -303,18 +349,23 @@ function transformWord(word: string): string {
       continue;
     }
 
+    const prevUpperBase = prev && prev.isCap ? prev.base.toUpperCase() : '';
     const prevIsHighExit =
       prev !== null &&
-      ((!prev.isCap && HIGH_EXIT_LOWER.has(prev.base)) || (prev.isCap && HIGH_EXIT_UPPER.has(prev.raw)));
+      ((!prev.isCap && HIGH_EXIT_LOWER.has(prev.base)) || (prev.isCap && HIGH_EXIT_UPPER.has(prevUpperBase)));
+    const needsBridge454 =
+      prev !== null &&
+      ((!prev.isCap && prev.base === 's') || (prev.isCap && BRIDGE_454_BEFORE_IU.has(prevUpperBase)));
+    const iuBridge = needsBridge454 ? fromCodes(454) : '';
 
-    // 11. i joining rules (biếc, viết, bình, tiếng, kiến, nhiều...)
+    // 11. i joining rules (Ơi, Ời, Ôi, Oi, Bí, Đi, Tí, Xíu, Gió, biếc, viết, bình, sĩ, tiếng, kiến...)
     if (!cur.isCap && cur.base === 'i') {
       if (prevIsHighExit) {
         if (cur.tone === 0 && next && E_GROUP.has(next.base)) {
-          out.push(fromCodes(956)); // High-entry i before e/ê (biếc, viết, biển, viên, siêu)
+          out.push(iuBridge + fromCodes(956)); // High-entry i before e/ê (biếc, viết, biển, viên, siêu, Tiếng, Điện)
           continue;
         }
-        out.push(fromCodes(I_HIGH[cur.tone])); // High-entry i after b, v, s (bi, ví, bình, sĩ)
+        out.push(iuBridge + fromCodes(I_HIGH[cur.tone])); // High-entry i (Ơi, Ời, Ôi, Oi, Bí, Đi, Tí, sĩ...)
         continue;
       }
       if (cur.tone === 0 && next && E_GROUP.has(next.base)) {
@@ -329,14 +380,14 @@ function transformWord(word: string): string {
       }
     }
 
-    // 12. u joining rules (bút, vui, sức, suê, buê, thuê, huệ...)
+    // 12. u joining rules (bút, vui, sức, Bút, Tú, Đủ, Cú, Xuân, Êu, Ỉu, suê, buê, thuê, huệ...)
     if (!cur.isCap && cur.base === 'u') {
       if (prevIsHighExit) {
         if (cur.tone === 0 && next && E_GROUP.has(next.base)) {
-          out.push(fromCodes(924)); // High-entry u with low exit tail before e/ê (suê, buê, Tuệ)
+          out.push(iuBridge + fromCodes(924)); // High-entry u with low exit tail before e/ê (suê, buê, Tuệ, Tuyết)
           continue;
         }
-        out.push(fromCodes(U_HIGH[cur.tone])); // High-entry u after b, v, s (bút, vui, sức)
+        out.push(iuBridge + fromCodes(U_HIGH[cur.tone])); // High-entry u (bút, vui, sức, Bút, Tú, Đủ, Cú, Xuân)
         continue;
       }
       if (cur.tone === 0 && prev && next && E_GROUP.has(next.base)) {
@@ -345,9 +396,9 @@ function transformWord(word: string): string {
       }
     }
 
-    // 13. ư joining rules (bức, bướm, vườn, sữa...)
+    // 13. ư joining rules (bức, bướm, vườn, sữa, Bướm, Từ, Tươi, Cửa, Đường, Xưa...)
     if (!cur.isCap && cur.base === 'ư' && prevIsHighExit) {
-      out.push(fromCodes(UW_HIGH[cur.tone]));
+      out.push(iuBridge + fromCodes(UW_HIGH[cur.tone]));
       continue;
     }
 
@@ -365,7 +416,7 @@ function transformWord(word: string): string {
 
     // 15. e / é / è / ẻ / ẽ / ẹ joining:
     //  - After high-exit b / v / o: high-entry e (970/271/280/983/984/283, final 968)
-    //  - After s: dedicated s-connector e (925/384..388 mid, 974/403..407 final)
+    //  - After s or uppercase B, T, X (sen, sẻ, Bé, Bè, Tên, Tẻ, Xe, Xé): s/BTX-connector e (925..388 / 974..407)
     //  - After any other lowercase letter or connecting capital (G, H, K, L, M, R, Y):
     //    clean low-entry e (900/731/733/734/711/8722) with ZERO crossing bottom-left tick!
     if (!cur.isCap && cur.base === 'e' && prev) {
@@ -377,7 +428,7 @@ function transformWord(word: string): string {
         }
         continue;
       }
-      if (!prev.isCap && prev.base === 's') {
+      if ((!prev.isCap && prev.base === 's') || ['B', 'T', 'X'].includes(prev.raw)) {
         out.push(fromCodes(next ? E_AFTER_S_MID[cur.tone] : E_AFTER_S_FINAL[cur.tone]));
         continue;
       }
@@ -389,15 +440,14 @@ function transformWord(word: string): string {
 
     // 16. ê / ế / ề / ể / ễ / ệ joining:
     //  - After lowercase b / v: E_HAT_AFTER_BV (313/314/478/317/985/986)
-    //  - After lowercase s: E_HAT_AFTER_S_MID (389..394) / E_HAT_AFTER_S_FINAL (408..413)
+    //  - After lowercase s or uppercase B, T, X (sên, Bế, Bến, Tết, Tên, Xếp): E_HAT_AFTER_S_MID / FINAL
     //  - After any other lowercase consonant/medial or G, H, K, L, M, R, Y: E_HAT_AFTER_Y (472..477)
-    //  - After closed-belly capitals (B, C, D, Đ, N, P, S, T, V, X): standard ê
     if (!cur.isCap && cur.base === 'ê' && prev) {
       if (!prev.isCap && (prev.base === 'b' || prev.base === 'v')) {
         out.push(fromCodes(E_HAT_AFTER_BV[cur.tone]));
         continue;
       }
-      if (!prev.isCap && prev.base === 's') {
+      if ((!prev.isCap && prev.base === 's') || ['B', 'T', 'X'].includes(prev.raw)) {
         out.push(fromCodes(next ? E_HAT_AFTER_S_MID[cur.tone] : E_HAT_AFTER_S_FINAL[cur.tone]));
         continue;
       }
