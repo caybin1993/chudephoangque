@@ -351,18 +351,11 @@ function transformWord(word: string): string {
       continue;
     }
 
-    // 15. e / é / è / ẻ / ẽ / ẹ after consonants -> smooth joined e
-    // For uppercase closed-belly capitals (B, D, Đ, S, T, V, X, C, G, P, N), keep standard e
-    // so its curved bottom-left entry stroke reaches cleanly to the capital (Bé, Té, Đẹp...)
-    if (
-      !cur.isCap &&
-      cur.base === 'e' &&
-      prev &&
-      (!prev.isCap
-        ? ['m', 'n', 'k', 'l', 'd', 'đ', 't', 'x', 'r', 'h', 'c', 'p', 'g', 'b', 'v', 's', 'u'].includes(prev.base)
-        : ['h', 'k', 'l', 'm', 'r'].includes(prev.base))
-    ) {
-      if (!prev.isCap && cur.tone === 0 && !next && (prev.base === 'b' || prev.base === 'v')) {
+    // 15. e / é / è / ẻ / ẽ / ẹ after high-exit b / v (and o handled above) -> high-entry e (970/271/280/983/984/283)
+    // All other consonants (k, gh, ch, x, d, đ, l, r, m, n, t, h, c, p, g...) already flow seamlessly
+    // into standard e/é/è/ẻ/ẽ/ẹ via their shortened right-tail variants (915, 905, 904, 922, 910, 913, 916...)!
+    if (!cur.isCap && cur.base === 'e' && prev && !prev.isCap && (prev.base === 'b' || prev.base === 'v')) {
+      if (cur.tone === 0 && !next) {
         out.push(fromCodes(968));
       } else {
         out.push(fromCodes(E_AFTER_CONS[cur.tone]));
