@@ -121,11 +121,12 @@ const DIGRAPHS_LOWER: Record<string, { beforeE: number; normal: number; final?: 
   th: { beforeE: 908, normal: 954 },
 };
 
-// Lowercase single consonants with shortened right tail before e / ê
+// Lowercase single consonants with long-tail (rsb ≈ -125) before e / ê
 const CONS_BEFORE_E: Record<string, number> = {
   b: 967,
   d: 910,
   đ: 913,
+  h: 914,
   k: 915,
   l: 916,
   x: 922,
@@ -357,8 +358,10 @@ function transformWord(word: string): string {
 
     // 15. e / é / è / ẻ / ẽ / ẹ joining:
     //  - After high-exit b / v (and o handled above): high-entry e (970/271/280/983/984/283, final 968)
-    //  - After low-exit consonants & capitals with rightward tail (k, gh, ch, x, d, đ, l, r, m, n, t, h, c, p, g, s, u, G, H, K, L, M, R):
-    //    clean low-entry e (900/731/733/734/711/8722) with zero protruding left tail so strokes never double-cross!
+    //  - After consonants that emitted a long-tail beforeE glyph (rsb ≈ -125: k, d, đ, h, l, x, r, u,
+    //    kh, nh, ch, gh, ph, th, tr, H, K, L, M, R, Gh): use clean low-entry e (900/731/733/734/711/8722, lsb=+27)
+    //    so strokes connect smoothly (sum ≈ -98) with ZERO gap and ZERO double-crossing!
+    //  - After short-tail consonants (g, c, p, s, m, n, t, G): keep standard e (lsb=-86) so sum ≈ -114 with ZERO gap!
     if (!cur.isCap && cur.base === 'e' && prev) {
       if (!prev.isCap && (prev.base === 'b' || prev.base === 'v')) {
         if (cur.tone === 0 && !next) {
@@ -370,8 +373,8 @@ function transformWord(word: string): string {
       }
       if (
         !prev.isCap
-          ? ['k', 'h', 'x', 'd', 'đ', 'l', 'r', 'm', 'n', 't', 'c', 'p', 'g', 's', 'u'].includes(prev.base)
-          : ['g', 'h', 'k', 'l', 'm', 'r'].includes(prev.base)
+          ? ['k', 'd', 'đ', 'h', 'l', 'x', 'r', 'u'].includes(prev.base)
+          : ['h', 'k', 'l', 'm', 'r'].includes(prev.base)
       ) {
         out.push(fromCodes(E_CLEAN_AFTER_CONS[cur.tone]));
         continue;
