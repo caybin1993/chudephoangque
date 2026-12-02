@@ -180,29 +180,49 @@ export const LUYEN_CHU_DEP_PRESETS = [
 
 export const TIENG_ANH_PRESETS = [
   {
+    id: 'lower-az',
+    label: 'Chữ cái thường a–z',
+    text: 'a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl\nm\nn\no\np\nq\nr\ns\nt\nu\nv\nw\nx\ny\nz',
+  },
+  {
+    id: 'upper-az',
+    label: 'Chữ cái HOA A–Z',
+    text: 'A\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK\nL\nM\nN\nO\nP\nQ\nR\nS\nT\nU\nV\nW\nX\nY\nZ',
+  },
+  {
     id: 'alphabet',
-    label: 'Alphabet Aa-Zz',
-    text: 'Aa Bb Cc Dd Ee\nFf Gg Hh Ii Jj\nKk Ll Mm Nn Oo\nPp Qq Rr Ss Tt\nUu Vv Ww Xx Yy Zz',
+    label: 'Aa Bb Cc…',
+    text: 'Aa\nBb\nCc\nDd\nEe\nFf\nGg\nHh\nIi\nJj\nKk\nLl\nMm\nNn\nOo\nPp\nQq\nRr\nSs\nTt\nUu\nVv\nWw\nXx\nYy\nZz',
   },
   {
-    id: 'greetings',
-    label: 'Greetings',
-    text: 'Hello! My name is Lan.\nGood morning, teacher!\nHow are you today?\nI am fine, thank you.',
-  },
-  {
-    id: 'animals',
-    label: 'Animals',
-    text: 'cat - dog - bird\nfish - duck - frog\ntiger - lion - bear\nrabbit - elephant',
+    id: 'numbers',
+    label: 'Số 1–10',
+    text: 'one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten',
   },
   {
     id: 'colors',
-    label: 'Colors',
-    text: 'red - blue - green\nyellow - orange - pink\npurple - brown - white',
+    label: 'Màu sắc',
+    text: 'red\nblue\ngreen\nyellow\nblack\nwhite\npink\norange\nbrown\npurple',
+  },
+  {
+    id: 'animals',
+    label: 'Con vật',
+    text: 'cat\ndog\nbird\nfish\nduck\npig\ncow\nrabbit\nmonkey',
   },
   {
     id: 'school',
-    label: 'School',
-    text: 'book - pen - pencil\nruler - eraser - bag\ntable - chair - board',
+    label: 'Đồ dùng học tập',
+    text: 'book\npen\npencil\nruler\nbag\nrubber\ndesk\nchair',
+  },
+  {
+    id: 'family',
+    label: 'Gia đình',
+    text: 'mother\nfather\nbrother\nsister\ngrandmother\ngrandfather',
+  },
+  {
+    id: 'greetings',
+    label: 'Câu chào hỏi',
+    text: 'Hello, I am Lan.\nHow are you?\nI am fine, thank you.\nWhat is your name?\nMy name is Nam.',
   },
 ];
 
