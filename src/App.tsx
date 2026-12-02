@@ -10,6 +10,7 @@ import {
   Feather,
   Grid,
   Home,
+  Languages,
   MapPin,
   MessageCircle,
   Minus,
@@ -63,7 +64,7 @@ import { BaiTapControls } from './components/BaiTapPanel';
 import { LESSONS_157, WritingLesson } from './data/lessons157';
 import { exportSvgsToPdf, triggerNativePrint } from './utils/exportPdf';
 
-type GradeFilter = 'all' | 'mam-non' | 'tieu-hoc' | 'thcs';
+type GradeFilter = 'all' | 'mam-non' | 'tieu-hoc' | 'thcs' | 'tieng-anh';
 type AppView = 'home' | 'lien-he' | ToolId;
 
 interface ToolCardMeta {
@@ -151,17 +152,17 @@ const TOOLS: ToolCardMeta[] = [
     icon: <Feather size={20} />,
   },
   {
-    id: 'lien-he',
-    title: 'Liên hệ & Đăng ký học',
-    shortTitle: 'Liên hệ',
-    grade: 'Cô Lụa • Quảng Ninh',
-    categories: ['all', 'mam-non', 'tieu-hoc', 'thcs'],
-    desc: 'Thông tin địa chỉ lớp luyện chữ đẹp Cô Lụa tại Hoàng Quế, Quảng Ninh, số điện thoại Zalo và trang Facebook chính thức hỗ trợ giáo viên & phụ huynh.',
-    shadowColor: '#006b54',
-    stripBg: '#f0fdf4',
-    iconBg: '#d1fae5',
-    iconColor: '#006b54',
-    icon: <Phone size={20} />,
+    id: 'tieng-anh',
+    title: 'Phiếu tập viết Tiếng Anh',
+    shortTitle: 'Tiếng Anh 4 dòng',
+    grade: 'Tiểu học – THCS',
+    categories: ['all', 'tieu-hoc', 'thcs', 'tieng-anh'],
+    desc: 'Giấy kẻ ngang 4 dòng chuẩn luyện chữ Tiếng Anh (5–8 mm) với 9 bộ từ vựng mẫu (Chữ cái a–z, Số 1–10, Màu sắc, Con vật, Gia đình, Câu chào hỏi) để in ngay.',
+    shadowColor: '#7c3aed',
+    stripBg: '#f5f3ff',
+    iconBg: '#ede9fe',
+    iconColor: '#6d28d9',
+    icon: <Languages size={20} />,
   },
 ];
 
@@ -377,23 +378,18 @@ const MiniToolPreview: React.FC<{ id: Exclude<AppView, 'home'> }> = ({ id }) => 
   return (
     <svg viewBox="0 0 280 86" fill="none" aria-hidden="true">
       <rect width="280" height="86" fill="#ffffff" />
-      <rect x="0" y="0" width="280" height="26" fill="#e6f5f0" />
-      <text x="14" y="17" fontFamily="'Inter', sans-serif" fontSize="10" fontWeight="700" fill="#006b54">
-        LUYENCHUDEPHOANGQUE.COM
+      <line x1="12" y1="16" x2="268" y2="16" stroke="#60a5fa" strokeWidth="0.8" strokeOpacity="0.65" />
+      <line x1="12" y1="34" x2="268" y2="34" stroke="#60a5fa" strokeWidth="0.8" strokeDasharray="4 3" strokeOpacity="0.7" />
+      <line x1="12" y1="54" x2="268" y2="54" stroke="#2563eb" strokeWidth="1.25" strokeOpacity="0.82" />
+      <line x1="12" y1="72" x2="268" y2="72" stroke="#60a5fa" strokeWidth="0.8" strokeOpacity="0.65" />
+      <text x="18" y="53" fontFamily="'Andika', sans-serif" fontSize="26" fill="#1e293b">
+        Hello!
       </text>
-      <circle cx="24" cy="44" r="9" fill="#d1fae5" />
-      <text x="24" y="48" textAnchor="middle" fontSize="10" fill="#006b54">
-        ☎
+      <text x="104" y="53" fontFamily="'Andika', sans-serif" fontSize="26" fill="#1e293b" fillOpacity="0.32">
+        Hello!
       </text>
-      <text x="40" y="47" fontFamily="'Inter', sans-serif" fontSize="12.5" fontWeight="700" fill="#0f172a">
-        0971.993.498 (Cô Lụa)
-      </text>
-      <circle cx="24" cy="68" r="9" fill="#dbeafe" />
-      <text x="24" y="72" textAnchor="middle" fontFamily="'Inter', sans-serif" fontSize="10" fontWeight="700" fill="#1877f2">
-        f
-      </text>
-      <text x="40" y="71" fontFamily="'Inter', sans-serif" fontSize="10.5" fill="#475569">
-        Phường Hoàng Quế, TP.Quảng Ninh
+      <text x="190" y="53" fontFamily="'Andika', sans-serif" fontSize="26" fill="#1e293b" fillOpacity="0.18">
+        Hello!
       </text>
     </svg>
   );
@@ -594,7 +590,7 @@ export default function App() {
               <Home size={14} />
               Trang chủ
             </button>
-            {TOOLS.map((tool) => (
+            {TOOLS.filter((t) => t.id !== 'tieng-anh').map((tool) => (
               <button
                 key={tool.id}
                 type="button"
@@ -604,6 +600,13 @@ export default function App() {
                 {tool.shortTitle}
               </button>
             ))}
+            <button
+              type="button"
+              className={`nav-pill ${activeView === 'lien-he' ? 'active' : ''}`}
+              onClick={() => switchView('lien-he')}
+            >
+              Liên hệ
+            </button>
           </nav>
         </div>
       </header>
@@ -648,7 +651,7 @@ export default function App() {
                   </div>
                   <div className="hero-stat-divider" />
                   <div className="hero-stat-item">
-                    <strong>5</strong>
+                    <strong>6</strong>
                     <span>Bộ công cụ in phiếu</span>
                   </div>
                   <div className="hero-stat-divider" />
@@ -765,6 +768,7 @@ export default function App() {
                   ['mam-non', 'Tiền tiểu học'],
                   ['tieu-hoc', 'Tiểu học'],
                   ['thcs', 'THCS'],
+                  ['tieng-anh', 'Tiếng Anh'],
                 ] as [GradeFilter, string][]
               ).map(([id, label]) => (
                 <button
