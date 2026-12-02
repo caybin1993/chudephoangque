@@ -1,12 +1,14 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Award,
+  BarChart3,
   BookMarked,
   BookOpen,
   Clock,
   Download,
   ExternalLink,
+  Eye,
   Feather,
   Grid,
   Home,
@@ -63,6 +65,7 @@ import {
 import { BaiTapControls } from './components/BaiTapPanel';
 import { LESSONS_157, WritingLesson } from './data/lessons157';
 import { exportSvgsToPdf, triggerNativePrint } from './utils/exportPdf';
+import { trackAndLoadVisits, VisitStats } from './utils/visitCounter';
 
 type GradeFilter = 'all' | 'mam-non' | 'tieu-hoc' | 'thcs' | 'tieng-anh';
 type AppView = 'home' | 'lien-he' | ToolId;
@@ -430,6 +433,17 @@ export default function App() {
   const [gradeFilter, setGradeFilter] = useState<GradeFilter>('all');
   const [zoom, setZoom] = useState(100);
   const [exporting, setExporting] = useState(false);
+  const [visitStats, setVisitStats] = useState<VisitStats | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    trackAndLoadVisits().then((stats) => {
+      if (active) setVisitStats(stats);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [tapViet, setTapViet] = useState<TapVietSettings>(DEFAULT_TAP_VIET);
   const [selectedLessonId, setSelectedLessonId] = useState<string>(LESSONS_157[0].id);
@@ -903,6 +917,21 @@ export default function App() {
                 </svg>
                 <span>Facebook Cô Lụa</span>
               </a>
+              {visitStats && (
+                <div className="footer-visit-badge" title="Thống kê lượt truy cập website">
+                  <span className="visit-stat-pill">
+                    <Eye size={14} />
+                    <span>Tổng truy cập:</span>
+                    <strong>{visitStats.total.toLocaleString('vi-VN')}</strong>
+                  </span>
+                  <span className="visit-stat-sep" aria-hidden="true">•</span>
+                  <span className="visit-stat-pill">
+                    <BarChart3 size={14} />
+                    <span>Hôm nay:</span>
+                    <strong>{visitStats.today.toLocaleString('vi-VN')}</strong>
+                  </span>
+                </div>
+              )}
             </div>
           </footer>
         </main>
