@@ -149,8 +149,8 @@ const E_AFTER_CONS: number[] = [970, 271, 280, 983, 984, 283];
 // ê after y / Y / u / i / consonants (all 6 tones: 472..477)
 const E_HAT_AFTER_Y: number[] = [472, 473, 474, 475, 476, 477];
 
-// ê after b / v (mid-word, all 6 tones)
-const E_HAT_AFTER_BV: number[] = [313, 314, 317, 318, 985, 986];
+// ê after b / v (ngang, sắc, huyền, hỏi, ngã, nặng — verified in HP001_4_hang & 5_hang)
+const E_HAT_AFTER_BV: number[] = [313, 314, 478, 317, 985, 986];
 
 // ê after s (mid-word & final, all 6 tones)
 const E_HAT_AFTER_S_MID: number[] = [389, 390, 391, 392, 393, 394];
@@ -352,13 +352,17 @@ function transformWord(word: string): string {
     }
 
     // 15. e / é / è / ẻ / ẽ / ẹ after consonants -> smooth joined e
+    // For uppercase closed-belly capitals (B, D, Đ, S, T, V, X, C, G, P, N), keep standard e
+    // so its curved bottom-left entry stroke reaches cleanly to the capital (Bé, Té, Đẹp...)
     if (
       !cur.isCap &&
       cur.base === 'e' &&
       prev &&
-      ['m', 'n', 'k', 'l', 'd', 'đ', 't', 'x', 'r', 'h', 'c', 'p', 'g', 'b', 'v', 's', 'u'].includes(prev.base)
+      (!prev.isCap
+        ? ['m', 'n', 'k', 'l', 'd', 'đ', 't', 'x', 'r', 'h', 'c', 'p', 'g', 'b', 'v', 's', 'u'].includes(prev.base)
+        : ['h', 'k', 'l', 'm', 'r'].includes(prev.base))
     ) {
-      if (cur.tone === 0 && !next && (prev.base === 'b' || prev.base === 'v')) {
+      if (!prev.isCap && cur.tone === 0 && !next && (prev.base === 'b' || prev.base === 'v')) {
         out.push(fromCodes(968));
       } else {
         out.push(fromCodes(E_AFTER_CONS[cur.tone]));
@@ -366,9 +370,10 @@ function transformWord(word: string): string {
       continue;
     }
 
-    // 16. ê after b, v, s, y, Y, u, i or consonants -> clean joined ê without double-crossing tail
+    // 16. ê after b, v, s, y, Y, u, i or consonants -> clean joined ê
     if (!cur.isCap && cur.base === 'ê' && prev) {
-      if (!prev.isCap && (prev.base === 'b' || prev.base === 'v') && next) {
+      // Lowercase b / v + ê (both mid-word and word-final: bế, bề, bể, bễ, bệ, về, bến...)
+      if (!prev.isCap && (prev.base === 'b' || prev.base === 'v')) {
         out.push(fromCodes(E_HAT_AFTER_BV[cur.tone]));
         continue;
       }
@@ -376,8 +381,12 @@ function transformWord(word: string): string {
         out.push(fromCodes(next ? E_HAT_AFTER_S_MID[cur.tone] : E_HAT_AFTER_S_FINAL[cur.tone]));
         continue;
       }
+      // For uppercase closed-belly capitals (B, D, Đ, S, T, V, X, C, G, P, N), keep standard ê
+      // so its curved bottom-left entry stroke reaches cleanly to the capital (Bế, Bến, Tết...)
       if (
-        ['y', 'u', 'i', 'k', 'n', 'm', 't', 'x', 'r', 'd', 'đ', 'l', 'h', 'p', 'c', 'g', 'b', 'v'].includes(prev.base) &&
+        (!prev.isCap
+          ? ['y', 'u', 'i', 'k', 'n', 'm', 't', 'x', 'r', 'd', 'đ', 'l', 'h', 'p', 'c', 'g'].includes(prev.base)
+          : ['y', 'h', 'k', 'l', 'm', 'r'].includes(prev.base)) &&
         (!next || ['m', 'n', 'u', 't', 'c', 'p'].includes(next.base))
       ) {
         out.push(fromCodes(E_HAT_AFTER_Y[cur.tone]));
