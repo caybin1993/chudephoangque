@@ -906,18 +906,33 @@ export const TapVietSvg: React.FC<{
         {rowPlans.map((row, rIdx) => {
           if (row.isBlank || !row.text) return null;
           if (editingRow && editingRow.rIdx === rIdx) return null;
+
+          // Detect repeated short-token practice rows (e.g. "a a a a a", "ă ă ă ă ă", "an an an an")
+          // and space each token cleanly with ~5.8-cell gaps matching tapviet123.com!
+          const rawTokens = row.text.trim().split(/\s+/);
+          const isRepeatedTokenRow =
+            rawTokens.length >= 2 &&
+            rawTokens[0].length <= 4 &&
+            rawTokens.every((t) => t === rawTokens[0]);
+
+          const unitRawText = isRepeatedTokenRow ? rawTokens[0] : row.text;
           const displayText =
             settings.hp001Join && settings.fontId.startsWith('hp001-')
-              ? joinHp001Text(row.text)
-              : row.text;
+              ? joinHp001Text(unitRawText)
+              : unitRawText;
           const baselineY = contentY + rIdx * L.bandHeight + L.baselineOffsetCells * L.cellH;
           const scaleX = settings.letterWidthMode === 'tron-li' ? 1.22 : 1;
           const rawWordW = Math.max(
-            fontSize * 0.9,
+            fontSize * 0.55,
             measureTextMm(displayText, fontFamily, fontSize, settings.fontId)
           );
           const wordW = rawWordW * scaleX;
-          const gapW = Math.max(fontSize * 0.65, L.cellW * 3);
+          const isSingleChar = unitRawText.trim().length === 1;
+          const gapW = isSingleChar
+            ? Math.max(fontSize * 1.15, L.cellW * 5.6)
+            : isRepeatedTokenRow
+            ? Math.max(fontSize * 0.9, L.cellW * 5)
+            : Math.max(fontSize * 0.65, L.cellW * 3);
 
           const vBoldCells = settings.verticalBoldEvery > 0 ? settings.verticalBoldEvery : L.boldEvery;
           const vStep = vBoldCells * L.cellW;
@@ -926,7 +941,18 @@ export const TapVietSvg: React.FC<{
           const positions: number[] = [];
           const canRepeat = settings.repeatAcrossLine && settings.mode === 'cau-tu';
 
-          if (settings.snapVerticalMode === 'dau-mau') {
+          if (isRepeatedTokenRow) {
+            const maxX = contentX + contentW - L.cellW;
+            const targetCount = canRepeat
+              ? Math.max(rawTokens.length, Math.floor((usableW + gapW) / (wordW + gapW)))
+              : rawTokens.length;
+            for (let cIdx = 0; cIdx < targetCount; cIdx++) {
+              const nextX = contentX + startOffsetX + cIdx * (wordW + gapW);
+              if (cIdx === 0 || nextX + wordW <= maxX) {
+                positions.push(nextX);
+              }
+            }
+          } else if (settings.snapVerticalMode === 'dau-mau') {
             const firstOffset = settings.showRedMargin ? vStep : vStep;
             let curX = contentX + firstOffset;
             const maxX = contentX + contentW - L.cellW;
@@ -983,12 +1009,14 @@ export const TapVietSvg: React.FC<{
           return (
             <g key={`row-${rIdx}`}>
               {positions.map((tx, cIdx) => {
-                const isFirstBold = settings.boldFirstSample && cIdx === 0 && row.repeatIndex === 0;
+                const isFirstBold = isRepeatedTokenRow
+                  ? settings.boldFirstSample && row.repeatIndex === 0
+                  : settings.boldFirstSample && cIdx === 0 && row.repeatIndex === 0;
 
                 let op = settings.traceOpacity / 100;
                 if (settings.progressiveFade && !isFirstBold) {
                   const progress =
-                    positions.length > 1
+                    !isRepeatedTokenRow && positions.length > 1
                       ? cIdx / Math.max(1, positions.length - 1)
                       : row.repeatIndex / Math.max(1, row.totalRepeats);
                   op = Math.max(0.1, op * (1 - progress * 0.62));
