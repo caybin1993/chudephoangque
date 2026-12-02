@@ -905,6 +905,39 @@ export default function App() {
               </a>
             </div>
           </footer>
+
+          {/* Floating Zalo Contact Button (Home Page) */}
+          <a
+            href="https://zalo.me/0971993498"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="floating-zalo-btn no-print"
+            aria-label="Nhắn Zalo Cô Lụa (0971.993.498)"
+            title="Nhắn Zalo Cô Lụa: 0971.993.498"
+          >
+            <span className="floating-zalo-pulse" aria-hidden="true" />
+            <span className="floating-zalo-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="24" cy="24" r="24" fill="#0068FF" />
+                <text
+                  x="24"
+                  y="29.5"
+                  textAnchor="middle"
+                  fontFamily="'Inter', 'Be Vietnam Pro', sans-serif"
+                  fontSize="16"
+                  fontWeight="800"
+                  fill="#ffffff"
+                  letterSpacing="-0.5"
+                >
+                  Zalo
+                </text>
+              </svg>
+            </span>
+            <span className="floating-zalo-label">
+              <strong>Zalo Cô Lụa</strong>
+              <small>0971.993.498</small>
+            </span>
+          </a>
         </main>
       ) : activeView === 'lien-he' ? (
         /* CONTACT PAGE VIEW */
