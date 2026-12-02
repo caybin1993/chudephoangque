@@ -121,7 +121,7 @@ const DIGRAPHS_LOWER: Record<string, { beforeE: number; normal: number; final?: 
   th: { beforeE: 908, normal: 954 },
 };
 
-// Lowercase single consonants with long-tail (rsb ≈ -125) before e / ê
+// Lowercase single consonants with long-tail (rsb ≈ -128) before e / ê
 const CONS_BEFORE_E: Record<string, number> = {
   b: 967,
   d: 910,
@@ -129,8 +129,18 @@ const CONS_BEFORE_E: Record<string, number> = {
   h: 914,
   k: 915,
   l: 916,
+  t: 921,
   x: 922,
 };
+
+// Word-initial m / n with low exit tail (rsb ≈ -135) before e / ê (mèo, mẹ, mê, nét, nên...)
+const INITIAL_MN_BEFORE_E: Record<string, number> = {
+  m: 917,
+  n: 918,
+};
+
+// Letters before which 'v' uses clean high-oval connector 957 (va, và, văn, vâng, vo, vỏ, vô, vở...)
+const V_ROUND_NEXT = new Set(['a', 'ă', 'â', 'o', 'ô', 'ơ', 'c', 'd', 'đ', 'g', 'q']);
 
 // Uppercase single consonants before e / ê
 const UPPER_BEFORE_E: Record<string, number> = {
@@ -147,8 +157,11 @@ const O_BEFORE_E: number[] = [966, 319, 320, 356, 366, 367];
 // e after high-exit b / v / o -> high-entry e (970, 271, 280, 983, 984, 283)
 const E_AFTER_BVO: number[] = [970, 271, 280, 983, 984, 283];
 
-// e after low-exit consonants (k, gh, ch, x, d, đ, l, r, kh, nh, ph, th, tr, m, n, t, h, c, p, g, s, u, G, H, K, L, M, R)
-// Clean low-entry e without protruding left tail (lsb=+27, verified in all 4 HP001 fonts!)
+// e after s (mid-word & final, all 6 tones — lsb=-195 welds directly into s's rsb=+115!)
+const E_AFTER_S_MID: number[] = [925, 384, 385, 386, 387, 388];
+const E_AFTER_S_FINAL: number[] = [974, 403, 404, 405, 406, 407];
+
+// e after consonants & medials -> clean low-entry e without crossing bottom-left tick (900..8722)
 const E_CLEAN_AFTER_CONS: number[] = [900, 731, 733, 734, 711, 8722];
 
 // ê after y / Y / u / i / consonants (all 6 tones: 472..477)
@@ -260,36 +273,26 @@ function transformWord(word: string): string {
       continue;
     }
 
-    // 8. o before e (khoe, khỏe, xòe, loe...) -> o with inner loop (966 / 319..367)
+    // 7b. v before round/oval vowels (va, và, văn, vâng, vo, vỏ, vô, vở...) -> clean high-exit v (957)
+    if (!cur.isCap && cur.base === 'v' && next && !next.isCap && V_ROUND_NEXT.has(next.base)) {
+      out.push(fromCodes(957));
+      continue;
+    }
+
+    // 8. o before e (khoe, khỏe, xòe, xoè, khoẻ, loe...) -> o with inner loop (966 / 319..367)
     if (!cur.isCap && cur.base === 'o' && next && next.base === 'e') {
       out.push(fromCodes(O_BEFORE_E[cur.tone]));
       continue;
     }
 
-    // 9. High top-left connecting tails after toned o / ô / ơ not covered by 2-letter ligatures
-    if (!cur.isCap && prev && O_GROUP.has(prev.base)) {
+    // 9. High top-left connecting tails after lowercase toned o / ô / ơ not covered by 2-letter ligatures
+    if (!cur.isCap && prev && !prev.isCap && O_GROUP.has(prev.base)) {
       if (cur.base === 'i' && cur.tone === 0 && !next) {
         out.push(fromCodes(321)); // Dotted cursive i with high top-left connecting tail
         continue;
       }
-      if (cur.base === 'n' && (!next || next.base === 'g')) {
-        out.push(fromCodes(918));
-        continue;
-      }
-      if (cur.base === 'm' && !next) {
-        out.push(fromCodes(917));
-        continue;
-      }
-      if (cur.base === 't' && !next) {
-        out.push(fromCodes(921));
-        continue;
-      }
       if (cur.base === 'u' && cur.tone === 0 && !next) {
         out.push(fromCodes(943));
-        continue;
-      }
-      if (cur.base === 'e' && cur.tone === 0) {
-        out.push(fromCodes(968)); // Clean e after o (966+968 for khoe, khỏe, xòe)
         continue;
       }
     }
@@ -326,9 +329,13 @@ function transformWord(word: string): string {
       }
     }
 
-    // 12. u joining rules (bút, vui, sức, thuê, huệ...)
+    // 12. u joining rules (bút, vui, sức, suê, buê, thuê, huệ...)
     if (!cur.isCap && cur.base === 'u') {
       if (prevIsHighExit) {
+        if (cur.tone === 0 && next && E_GROUP.has(next.base)) {
+          out.push(fromCodes(924)); // High-entry u with low exit tail before e/ê (suê, buê, Tuệ)
+          continue;
+        }
         out.push(fromCodes(U_HIGH[cur.tone])); // High-entry u after b, v, s (bút, vui, sức)
         continue;
       }
@@ -357,13 +364,12 @@ function transformWord(word: string): string {
     }
 
     // 15. e / é / è / ẻ / ẽ / ẹ joining:
-    //  - After high-exit b / v (and o handled above): high-entry e (970/271/280/983/984/283, final 968)
-    //  - After consonants that emitted a long-tail beforeE glyph (rsb ≈ -125: k, d, đ, h, l, x, r, u,
-    //    kh, nh, ch, gh, ph, th, tr, H, K, L, M, R, Gh): use clean low-entry e (900/731/733/734/711/8722, lsb=+27)
-    //    so strokes connect smoothly (sum ≈ -98) with ZERO gap and ZERO double-crossing!
-    //  - After short-tail consonants (g, c, p, s, m, n, t, G): keep standard e (lsb=-86) so sum ≈ -114 with ZERO gap!
+    //  - After high-exit b / v / o: high-entry e (970/271/280/983/984/283, final 968)
+    //  - After s: dedicated s-connector e (925/384..388 mid, 974/403..407 final)
+    //  - After any other lowercase letter or connecting capital (G, H, K, L, M, R, Y):
+    //    clean low-entry e (900/731/733/734/711/8722) with ZERO crossing bottom-left tick!
     if (!cur.isCap && cur.base === 'e' && prev) {
-      if (!prev.isCap && (prev.base === 'b' || prev.base === 'v')) {
+      if (!prev.isCap && (prev.base === 'b' || prev.base === 'v' || prev.base === 'o')) {
         if (cur.tone === 0 && !next) {
           out.push(fromCodes(968));
         } else {
@@ -371,19 +377,22 @@ function transformWord(word: string): string {
         }
         continue;
       }
-      if (
-        !prev.isCap
-          ? ['k', 'd', 'đ', 'h', 'l', 'x', 'r', 'u'].includes(prev.base)
-          : ['h', 'k', 'l', 'm', 'r'].includes(prev.base)
-      ) {
+      if (!prev.isCap && prev.base === 's') {
+        out.push(fromCodes(next ? E_AFTER_S_MID[cur.tone] : E_AFTER_S_FINAL[cur.tone]));
+        continue;
+      }
+      if (!prev.isCap || ['G', 'H', 'K', 'L', 'M', 'R', 'Y'].includes(prev.raw)) {
         out.push(fromCodes(E_CLEAN_AFTER_CONS[cur.tone]));
         continue;
       }
     }
 
-    // 16. ê after b, v, s, y, Y, u, i or consonants -> clean joined ê
+    // 16. ê / ế / ề / ể / ễ / ệ joining:
+    //  - After lowercase b / v: E_HAT_AFTER_BV (313/314/478/317/985/986)
+    //  - After lowercase s: E_HAT_AFTER_S_MID (389..394) / E_HAT_AFTER_S_FINAL (408..413)
+    //  - After any other lowercase consonant/medial or G, H, K, L, M, R, Y: E_HAT_AFTER_Y (472..477)
+    //  - After closed-belly capitals (B, C, D, Đ, N, P, S, T, V, X): standard ê
     if (!cur.isCap && cur.base === 'ê' && prev) {
-      // Lowercase b / v + ê (both mid-word and word-final: bế, bề, bể, bễ, bệ, về, bến...)
       if (!prev.isCap && (prev.base === 'b' || prev.base === 'v')) {
         out.push(fromCodes(E_HAT_AFTER_BV[cur.tone]));
         continue;
@@ -392,34 +401,46 @@ function transformWord(word: string): string {
         out.push(fromCodes(next ? E_HAT_AFTER_S_MID[cur.tone] : E_HAT_AFTER_S_FINAL[cur.tone]));
         continue;
       }
-      // For uppercase closed-belly capitals (B, D, Đ, S, T, V, X, C, G, P, N), keep standard ê
-      // so its curved bottom-left entry stroke reaches cleanly to the capital (Bế, Bến, Tết...)
       if (
-        (!prev.isCap
-          ? ['y', 'u', 'i', 'k', 'n', 'm', 't', 'x', 'r', 'd', 'đ', 'l', 'h', 'p', 'c', 'g'].includes(prev.base)
-          : ['y', 'h', 'k', 'l', 'm', 'r'].includes(prev.base)) &&
-        (!next || ['m', 'n', 'u', 't', 'c', 'p'].includes(next.base))
+        (!prev.isCap && !O_GROUP.has(prev.base)) ||
+        ['G', 'H', 'K', 'L', 'M', 'R', 'Y'].includes(prev.raw)
       ) {
         out.push(fromCodes(E_HAT_AFTER_Y[cur.tone]));
         continue;
       }
     }
 
-    // 17. r before e, ê -> 962; standalone/initial r before other vowels -> 479
+    // 17. r joining: after uppercase T -> 479; before e/ê -> 962; word-initial -> 479
     if (!cur.isCap && cur.base === 'r') {
+      if (prev && prev.isCap && prev.base === 't') {
+        out.push(fromCodes(479));
+        continue;
+      }
       if (next && E_GROUP.has(next.base) && !(prev && prev.base === 't')) {
         out.push(fromCodes(962));
         continue;
       }
-      if (!prev || (prev.base === 't' && prev.isCap)) {
+      if (!prev) {
         out.push(fromCodes(479));
         continue;
       }
     }
 
-    // 18. Single consonants (b, d, đ, k, l, x) before e / ê
+    // 18. Word-initial m / n before e / ê -> 917 / 918 (mèo, mẹ, mê, nét, nên...)
+    if (!cur.isCap && !prev && INITIAL_MN_BEFORE_E[cur.base] && next && E_GROUP.has(next.base)) {
+      out.push(fromCodes(INITIAL_MN_BEFORE_E[cur.base]));
+      continue;
+    }
+
+    // 19. Single consonants (b, d, đ, h, k, l, t, x) before e / ê
     if (!cur.isCap && CONS_BEFORE_E[cur.base] && next && E_GROUP.has(next.base)) {
       out.push(fromCodes(CONS_BEFORE_E[cur.base]));
+      continue;
+    }
+
+    // 20. Clean symmetric word-initial t before non-e/ê letters (ta, to, tu, từ, trà, trong...)
+    if (!cur.isCap && cur.base === 't' && !prev) {
+      out.push(fromCodes(455));
       continue;
     }
 

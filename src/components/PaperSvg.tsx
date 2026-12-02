@@ -24,28 +24,37 @@ export function getPaperDims(paperSize: PaperSizeId, orientation: Orientation) {
 }
 
 /**
- * Renders HP001 text with per-font optical kerning:
+ * Renders HP001 text with per-junction TrueType optical kerning:
+ *  - Welds mid-height (y≈400, rsb≈-28) consonants [g, c, p, q, G, mid-m/n, Tr-r] seamlessly
+ *    into clean low-entry e/ê (900/731/733/734/711/8722 & 472..477, lsb=+27 in Normal / -21 in Bold)
+ *    with 1-stroke-width overlap (gen, Gen, gê, ce, pe, Tre) and ZERO crossing tick!
  *  - Separates ớ/ợ/ờ/ở/ỡ horn from following 'c' (nước, được, bước, trước)
  *  - Compensates for the +180-unit right-sidebearing bug on 'q' in HP001 Bold
- *    (HP001_4_hang_bold.ttf & HP001_5_hang_bold.ttf have q.rsb=+151 vs -29 in Normal),
- *    so joined 'u' (960 / U+03C0) touches 'q' stem seamlessly in BOTH Normal and Bold
- *    without crossing into 'q' oval in Normal or leaving a gap in Bold.
+ *    (HP001_4_hang_bold.ttf & HP001_5_hang_bold.ttf have q.rsb=+151 vs -29 in Normal).
  */
+const HP001_CLEAN_E_RE = /^[\u0384\u02DB\u02DD\u02DE\u02C7\u2212\u01D8-\u01DD]/;
+const HP001_MID_E_PAIR_RE = /(?=[gcpqGmn\u01DF][\u0384\u02DB\u02DD\u02DE\u02C7\u2212\u01D8-\u01DD])/;
+
 function renderHp001Content(text: string, fontSize: number, fontId: string): React.ReactNode {
   if (!fontId.startsWith('hp001-')) return text;
   const isBoldHp001 = fontId === 'hp001-4-bold' || fontId === 'hp001-5-bold';
   const hasOc = /[ớờởỡợ]c/i.test(text);
   const hasQu = isBoldHp001 && /[qQ]\u03C0/.test(text);
-  if (!hasOc && !hasQu) return text;
+  const hasMidE = HP001_MID_E_PAIR_RE.test(text);
+  if (!hasOc && !hasQu && !hasMidE) return text;
 
   const pattern = isBoldHp001
-    ? /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])|(?<=[qQ])(?=\u03C0)/
-    : /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])/;
+    ? /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])|(?<=[qQ])(?=\u03C0)|(?<=[gcpqGmn\u01DF])(?=[\u0384\u02DB\u02DD\u02DE\u02C7\u2212\u01D8-\u01DD])/
+    : /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])|(?<=[gcpqGmn\u01DF])(?=[\u0384\u02DB\u02DD\u02DE\u02C7\u2212\u01D8-\u01DD])/;
   const parts = text.split(pattern);
   return parts.map((part, idx) => {
     if (idx === 0) return <React.Fragment key={idx}>{part}</React.Fragment>;
-    const isQuPart = isBoldHp001 && part.startsWith('\u03C0');
-    const dx = isQuPart ? -fontSize * 0.084 : fontSize * 0.06;
+    let dx = fontSize * 0.06;
+    if (isBoldHp001 && part.startsWith('\u03C0')) {
+      dx = -fontSize * 0.084;
+    } else if (HP001_CLEAN_E_RE.test(part)) {
+      dx = isBoldHp001 ? -fontSize * 0.02 : -fontSize * 0.032;
+    }
     return (
       <tspan key={idx} dx={dx}>
         {part}
