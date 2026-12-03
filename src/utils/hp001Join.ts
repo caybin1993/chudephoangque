@@ -503,7 +503,10 @@ function transformWord(word: string): string {
 }
 
 export function joinHp001Text(text: string): string {
+  // Normalize to Unicode NFC so decomposed NFD diacritics (e.g. 'e' + U+0302 for 'ê')
+  // are treated as a single grapheme cluster and never interrupt cursive joining.
   return text
+    .normalize('NFC')
     .split(/(\s+)/)
     .map((part) => (part.trim() ? transformWord(part) : part))
     .join('');
