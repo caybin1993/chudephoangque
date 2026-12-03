@@ -347,12 +347,25 @@ function transformWord(word: string, isBoldFont = false): string {
       }
     }
 
-    // 10. q / Q + u before e / ê (Que, Quen, Quê, Quẻ, Quế, que, quen, quê...) -> post-Q u before e/ê (961)
-    // (960 is word-initial 'u' before e/ê; 961 gives exact Q->u=-58 weld matching Quan/Qua's -57!)
-    // For Qua, Quan, Quá, Quý, Quân, Quang, Quốc, Quả (non-e/ê), keep standard u (117, rsb=-27).
-    if (!cur.isCap && cur.base === 'u' && cur.tone === 0 && prev && prev.base === 'q' && next && E_GROUP.has(next.base)) {
-      out.push(fromCodes(961));
+    // 10. Lowercase q + u -> q uses high-exit connector 469; uppercase Q + u before e/ê -> 961
+    if (!cur.isCap && cur.base === 'q' && next && !next.isCap && next.base === 'u') {
+      out.push(fromCodes(469));
       continue;
+    }
+    if (!cur.isCap && cur.base === 'u' && prev && prev.base === 'q') {
+      if (prev.isCap) {
+        if (cur.tone === 0 && next && E_GROUP.has(next.base)) {
+          out.push(fromCodes(961));
+          continue;
+        }
+      } else {
+        if (cur.tone === 0 && next && E_GROUP.has(next.base)) {
+          out.push(fromCodes(924));
+        } else {
+          out.push(fromCodes(U_HIGH[cur.tone]));
+        }
+        continue;
+      }
     }
 
     const prevUpperBase = prev && prev.isCap ? prev.base.toUpperCase() : '';

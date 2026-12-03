@@ -42,23 +42,18 @@ function renderHp001Content(text: string, fontSize: number, fontId: string): Rea
   if (!fontId.startsWith('hp001-')) return text;
   const isBoldHp001 = fontId === 'hp001-4-bold' || fontId === 'hp001-5-bold';
   const hasOc = /[ớờởỡợ]c/i.test(text);
-  // Only lowercase 'q' (113) has the +180 rsb bug in HP001 4/5 Bold; uppercase 'Q' (81) has exact rsb=-27!
-  const hasQu = isBoldHp001 && /q[u\u03C0\u03C1]/.test(text);
   const hasMidE = HP001_MID_E_PAIR_RE.test(text);
   const hasBridgePull = HP001_BRIDGE_PULL_RE.test(text);
-  if (!hasOc && !hasQu && !hasMidE && !hasBridgePull) return text;
+  if (!hasOc && !hasMidE && !hasBridgePull) return text;
 
-  const pattern = isBoldHp001
-    ? /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])|(?<=q)(?=[u\u03C0\u03C1])|(?<=[gcpqGmn\u01DF])(?=[\u0384\u02DB\u02DD\u02DE\u02C7\u2212\u01D8-\u01DD])|(?<=[OÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢDĐ])(?=\u01C6)/
-    : /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])|(?<=[gcpqGmn\u01DF])(?=[\u0384\u02DB\u02DD\u02DE\u02C7\u2212\u01D8-\u01DD])|(?<=[OÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢDĐ])(?=\u01C6)/;
+  const pattern =
+    /(?<=[ớờởỡợỚỜỞỠỢ])(?=[cC])|(?<=[gcpqGmn\u01DF])(?=[\u0384\u02DB\u02DD\u02DE\u02C7\u2212\u01D8-\u01DD])|(?<=[OÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢDĐ])(?=\u01C6)/;
   const parts = text.split(pattern);
   return parts.map((part, idx) => {
     if (idx === 0) return <React.Fragment key={idx}>{part}</React.Fragment>;
     let dx = fontSize * 0.06;
     if (part.startsWith('\u01C6')) {
       dx = -fontSize * 0.048;
-    } else if (isBoldHp001 && /^[u\u03C0\u03C1]/.test(part) && parts[idx - 1].endsWith('q')) {
-      dx = -fontSize * 0.084;
     } else if (HP001_CLEAN_E_RE.test(part)) {
       dx = isBoldHp001 ? -fontSize * 0.02 : -fontSize * 0.032;
     }
