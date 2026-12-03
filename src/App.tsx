@@ -428,13 +428,95 @@ function buildLessonSettings(lesson: WritingLesson, prev?: TapVietSettings): Tap
   };
 }
 
+const VIEW_TO_SLUG: Record<AppView, string> = {
+  home: '',
+  'tap-viet': 'tap-viet-chu',
+  'bai-tap': 'bai-tap-luyen-viet',
+  'giay-o-ly': 'giay-o-ly',
+  'tap-to-net': 'tap-to-net',
+  'luyen-chu-dep': 'luyen-chu-dep',
+  'tieng-anh': 'tap-viet-tieng-anh',
+  'lien-he': 'lien-he',
+};
+
+const SLUG_TO_VIEW: Record<string, AppView> = {
+  '': 'home',
+  'tap-viet-chu': 'tap-viet',
+  'tap-viet': 'tap-viet',
+  tapvietchu: 'tap-viet',
+  tapvietcchu: 'tap-viet',
+  'bai-tap-luyen-viet': 'bai-tap',
+  'bai-tap': 'bai-tap',
+  'giay-o-ly': 'giay-o-ly',
+  'tap-to-net': 'tap-to-net',
+  'luyen-chu-dep': 'luyen-chu-dep',
+  'luyen-chu-dep-chu-nghieng': 'luyen-chu-dep',
+  'tap-viet-tieng-anh': 'tieng-anh',
+  'tieng-anh': 'tieng-anh',
+  'lien-he': 'lien-he',
+};
+
+const VIEW_TITLES: Record<AppView, string> = {
+  home: 'CHỮ ĐẸP HOÀNG QUẾ — Tạo & In Phiếu Tập Viết, Giấy Ô Ly',
+  'tap-viet': 'Tập viết chữ — CHỮ ĐẸP HOÀNG QUẾ',
+  'bai-tap': 'Bài tập luyện viết (157 bài) — CHỮ ĐẸP HOÀNG QUẾ',
+  'giay-o-ly': 'Giấy ô ly & chuyên dụng — CHỮ ĐẸP HOÀNG QUẾ',
+  'tap-to-net': 'Tập tô nét cơ bản — CHỮ ĐẸP HOÀNG QUẾ',
+  'luyen-chu-dep': 'Luyện chữ đẹp & chữ nghiêng — CHỮ ĐẸP HOÀNG QUẾ',
+  'tieng-anh': 'Phiếu tập viết Tiếng Anh — CHỮ ĐẸP HOÀNG QUẾ',
+  'lien-he': 'Liên hệ — CHỮ ĐẸP HOÀNG QUẾ',
+};
+
+function getBasePath(): string {
+  if (typeof window === 'undefined') return '';
+  const path = window.location.pathname;
+  if (path === '/chudephoangque' || path.startsWith('/chudephoangque/')) {
+    return '/chudephoangque';
+  }
+  return '';
+}
+
+function getViewFromLocation(): AppView {
+  if (typeof window === 'undefined') return 'home';
+  const base = getBasePath();
+  let rel = window.location.pathname;
+  if (base && rel.startsWith(base)) {
+    rel = rel.slice(base.length);
+  }
+  const slug = rel.replace(/^\/+|\/+$/g, '').toLowerCase();
+  return SLUG_TO_VIEW[slug] ?? 'home';
+}
+
+function getUrlForView(view: AppView): string {
+  const base = getBasePath();
+  const slug = VIEW_TO_SLUG[view];
+  if (!slug) return base ? `${base}/` : '/';
+  return `${base}/${slug}`;
+}
+
 export default function App() {
-  const [activeView, setActiveView] = useState<AppView>('home');
+  const [activeView, setActiveView] = useState<AppView>(() => getViewFromLocation());
   const [gradeFilter, setGradeFilter] = useState<GradeFilter>('all');
   const [zoom, setZoom] = useState(100);
   const [exporting, setExporting] = useState(false);
   const [visitStats, setVisitStats] = useState<VisitStats | null>(null);
   const [showVisitStats, setShowVisitStats] = useState(false);
+
+  useEffect(() => {
+    const canonical = getUrlForView(activeView);
+    if (window.location.pathname !== canonical) {
+      window.history.replaceState({ view: activeView }, '', canonical);
+    }
+    document.title = VIEW_TITLES[activeView];
+  }, [activeView]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setActiveView(getViewFromLocation());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -540,6 +622,10 @@ export default function App() {
   const frameWidthPx = Math.round((dims.width / 210) * 860 * (zoom / 100));
 
   const switchView = (next: AppView) => {
+    const nextUrl = getUrlForView(next);
+    if (window.location.pathname !== nextUrl) {
+      window.history.pushState({ view: next }, '', nextUrl);
+    }
     setActiveView(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

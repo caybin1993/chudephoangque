@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>CHỮ ĐẸP HOÀNG QUẾ</title>
+    <script>
+      (function () {
+        var l = window.location;
+        var base = l.pathname.indexOf('/chudephoangque') === 0 ? '/chudephoangque' : '';
+        l.replace(l.origin + base + '/?p=' + encodeURIComponent(l.pathname));
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>
