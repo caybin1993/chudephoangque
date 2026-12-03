@@ -966,7 +966,7 @@ export const TapVietSvg: React.FC<{
           const unitRawText = isRepeatedTokenRow ? rawTokens[0] : row.text;
           const displayText =
             settings.hp001Join && settings.fontId.startsWith('hp001-')
-              ? joinHp001Text(unitRawText)
+              ? joinHp001Text(unitRawText, settings.fontId)
               : unitRawText;
           const baselineY = contentY + rIdx * L.bandHeight + L.baselineOffsetCells * L.cellH;
           const scaleX = settings.letterWidthMode === 'tron-li' ? 1.22 : 1;
@@ -2251,7 +2251,7 @@ export const LuyenChuDepSvg: React.FC<{
 
           const lcdText =
             settings.hp001Join && settings.fontId.startsWith('hp001-')
-              ? joinHp001Text(row.text)
+              ? joinHp001Text(row.text, settings.fontId)
               : row.text;
 
           return (

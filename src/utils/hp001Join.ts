@@ -188,7 +188,7 @@ const I_HIGH: number[] = [901, 357, 368, 369, 378, 379];
 const U_HIGH: number[] = [943, 508, 509, 510, 511, 7808];
 const UW_HIGH: number[] = [944, 7809, 7810, 7811, 7812, 7813];
 
-function transformWord(word: string): string {
+function transformWord(word: string, isBoldFont = false): string {
   const chars = Array.from(word);
   const infos = chars.map(analyzeChar);
   const out: string[] = [];
@@ -304,12 +304,13 @@ function transformWord(word: string): string {
     }
 
     // 9. Coda joining after uppercase vowels O, Ô, Ơ, E, Ê, I (any tone: Ông, Ơn, Ôm, Ớt, Ốp, Ốc, Em, Êm, Ít, Ép...)
+    // Note: 457/458/459 are thin-weight in HP001 Bold TTFs, so only use them in Normal HP001 fonts.
     if (!cur.isCap && prevUpperVowelJoin) {
-      if (cur.base === 'n' && (!next || next.base === 'g')) {
+      if (!isBoldFont && cur.base === 'n' && (!next || next.base === 'g')) {
         out.push(fromCodes(457, 459));
         continue;
       }
-      if (cur.base === 'm' && !next) {
+      if (!isBoldFont && cur.base === 'm' && !next) {
         out.push(fromCodes(457, 458, 459));
         continue;
       }
@@ -492,19 +493,18 @@ function transformWord(word: string): string {
     }
 
     // 18. Word-initial / isolated m / n contextual forms:
-    //  - Before e / ê -> 917 / 918 (curved primary-school entry arch + low exit tail for e/ê)
-    //  - Isolated or before non-e/ê (n, na, nam, m, ma, mưa...) -> 457+459 / 457+458+459
-    //    (exact curved primary-school entry arch matching 'nh' (951) + clean ending hook!)
-    //  - Medial / final after vowels (an, nam, xem...) -> standard 110 / 109 (mid-height left connector)
+    //  - Before e / ê -> 917 / 918 (bold in Bold TTFs, curved entry + low exit tail for e/ê)
+    //  - Isolated or before non-e/ê in Normal HP001 -> 457+459 / 457+458+459 (curved arch matching 'nh')
+    //  - In Bold/1oly/2oly HP001 (where 457/458/459 are thin), keep bold 110 / 109 so weight stays uniform!
     if (!cur.isCap && !prev && (cur.base === 'm' || cur.base === 'n')) {
       if (next && E_GROUP.has(next.base)) {
         out.push(fromCodes(INITIAL_MN_BEFORE_E[cur.base]));
-      } else if (cur.base === 'n') {
-        out.push(fromCodes(457, 459));
-      } else {
-        out.push(fromCodes(457, 458, 459));
+        continue;
       }
-      continue;
+      if (!isBoldFont) {
+        out.push(cur.base === 'n' ? fromCodes(457, 459) : fromCodes(457, 458, 459));
+        continue;
+      }
     }
 
     // 19. Single consonants (b, d, đ, h, k, l, t, x) before e / ê
@@ -525,12 +525,16 @@ function transformWord(word: string): string {
   return out.join('');
 }
 
-export function joinHp001Text(text: string): string {
+export function joinHp001Text(text: string, fontId?: string): string {
+  const isBoldFont =
+    typeof fontId === 'string' &&
+    fontId.startsWith('hp001-') &&
+    !fontId.endsWith('-normal');
   // Normalize to Unicode NFC so decomposed NFD diacritics (e.g. 'e' + U+0302 for 'ê')
   // are treated as a single grapheme cluster and never interrupt cursive joining.
   return text
     .normalize('NFC')
     .split(/(\s+)/)
-    .map((part) => (part.trim() ? transformWord(part) : part))
+    .map((part) => (part.trim() ? transformWord(part, isBoldFont) : part))
     .join('');
 }
