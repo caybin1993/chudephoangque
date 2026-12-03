@@ -491,9 +491,19 @@ function transformWord(word: string): string {
       }
     }
 
-    // 18. Word-initial m / n before e / ê -> 917 / 918 (mèo, mẹ, mê, nét, nên...)
-    if (!cur.isCap && !prev && INITIAL_MN_BEFORE_E[cur.base] && next && E_GROUP.has(next.base)) {
-      out.push(fromCodes(INITIAL_MN_BEFORE_E[cur.base]));
+    // 18. Word-initial / isolated m / n contextual forms:
+    //  - Before e / ê -> 917 / 918 (curved primary-school entry arch + low exit tail for e/ê)
+    //  - Isolated or before non-e/ê (n, na, nam, m, ma, mưa...) -> 457+459 / 457+458+459
+    //    (exact curved primary-school entry arch matching 'nh' (951) + clean ending hook!)
+    //  - Medial / final after vowels (an, nam, xem...) -> standard 110 / 109 (mid-height left connector)
+    if (!cur.isCap && !prev && (cur.base === 'm' || cur.base === 'n')) {
+      if (next && E_GROUP.has(next.base)) {
+        out.push(fromCodes(INITIAL_MN_BEFORE_E[cur.base]));
+      } else if (cur.base === 'n') {
+        out.push(fromCodes(457, 459));
+      } else {
+        out.push(fromCodes(457, 458, 459));
+      }
       continue;
     }
 
