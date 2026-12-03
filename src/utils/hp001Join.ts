@@ -438,13 +438,12 @@ function transformWord(word: string): string {
       }
     }
 
-    // 16. ê / ế / ề / ể / ễ / ệ joining (matching hoclieu.app standard):
+    // 16. ê / ế / ề / ể / ễ / ệ joining:
     //  - After lowercase b / v: E_HAT_AFTER_BV (313/314/478/317/985/986)
     //  - After lowercase s or uppercase B, T, X (sên, Bế, Bến, Tết, Tên, Xếp): E_HAT_AFTER_S_MID / FINAL
-    //  - After y / Y or mid-height exit letters (g, c, p, G): E_HAT_AFTER_Y (472..477)
-    //  - After low-tail beforeE consonants (k, l, m, n, h, d, đ, t, x, r, u, i, kh..th, tr, Gh, H, K, L, M, R):
-    //    keep standard ê / ế / ề / ể / ễ / ệ (lsb=-86/-94) so its curved bottom-left upstroke flows
-    //    continuously from the consonant's low tail up through the loop of ê (kết, lết, nết, xênh, mênh, hênh)!
+    //  - After any other lowercase consonant/medial or connecting capital (G, H, K, L, M, R, Y):
+    //    E_HAT_AFTER_Y (472..477, lsb=+27 Normal / -15 Bold) — matches E_CLEAN_AFTER_CONS (900..8722)
+    //    so kết, lết, nết, xênh, mênh, hênh weld seamlessly with ZERO gap and ZERO bottom-left X-crossing!
     if (!cur.isCap && cur.base === 'ê' && prev) {
       if (!prev.isCap && (prev.base === 'b' || prev.base === 'v')) {
         out.push(fromCodes(E_HAT_AFTER_BV[cur.tone]));
@@ -455,9 +454,8 @@ function transformWord(word: string): string {
         continue;
       }
       if (
-        (!prev.isCap && ['y', 'g', 'c', 'p'].includes(prev.base)) ||
-        prev.raw === 'Y' ||
-        prev.raw === 'G'
+        (!prev.isCap && !O_GROUP.has(prev.base)) ||
+        ['G', 'H', 'K', 'L', 'M', 'R', 'Y'].includes(prev.raw)
       ) {
         out.push(fromCodes(E_HAT_AFTER_Y[cur.tone]));
         continue;
