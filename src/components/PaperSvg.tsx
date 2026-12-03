@@ -551,7 +551,14 @@ function computeTapVietLayout(settings: TapVietSettings) {
       ? Math.max(10, cellH * bandCells)
       : cellH * bandCells;
 
-  const contentW = width - marginX * 2;
+  const rawContentW = width - marginX * 2;
+  const shouldSnapBlock =
+    !isFull && (settings.gridType === 'oly-4' || settings.gridType === 'oly-5' || settings.gridType === 'o-lon');
+  const blockW = boldEvery * cellW;
+  const contentW = shouldSnapBlock
+    ? Math.max(blockW, Math.floor((rawContentW + 0.05) / blockW) * blockW)
+    : rawContentW;
+  const resolvedMarginX = shouldSnapBlock ? (width - contentW) / 2 : marginX;
   const firstPageH = height - marginY * 2 - headerH - extraBottomCells * cellH;
   const nextPageH = height - marginY * 2 - extraBottomCells * cellH;
   const firstPageBands = Math.max(
@@ -577,7 +584,7 @@ function computeTapVietLayout(settings: TapVietSettings) {
     width,
     height,
     isFull,
-    marginX,
+    marginX: resolvedMarginX,
     marginY,
     headerH,
     contentW,
@@ -2019,14 +2026,16 @@ export const LuyenChuDepSvg: React.FC<{
   const m = settings.marginMm;
   const headerH = settings.showHeader ? 21 : 0;
   const speedBoxH = settings.mode === 'ren-toc-do' ? 56 : 0;
-  const x = m;
   const y = m + headerH;
-  const w = width - m * 2;
   const h = height - m * 2 - headerH - speedBoxH - (speedBoxH > 0 ? 4 : 0);
 
   const boldEvery = settings.gridType === 'oly-5' ? 5 : 4;
   const letterCells = settings.gridType === 'oly-5' ? 2 : 1; // 4 ô ly -> 1 ô, 5 ô ly -> 2 ô
   const cell = settings.cellSizeMm;
+  const blockW = boldEvery * cell;
+  const fullBlocks = Math.max(1, Math.floor((width - m * 2 + 0.05) / blockW));
+  const w = fullBlocks * blockW;
+  const x = (width - w) / 2;
   const pitchCells = settings.gridType === 'oly-5' ? 10 : 4;
   const baselineOffsetCells = settings.gridType === 'oly-5' ? 5 : 4; // Always lands dead-on a bold horizontal line!
   const extraBottomCells = settings.gridType === 'oly-5' ? 0 : 2; // Space for descenders below last baseline
@@ -2037,9 +2046,22 @@ export const LuyenChuDepSvg: React.FC<{
   const fontSize = getFontSizeForCells(settings.fontId, cell, letterCells);
   const xHeightMm = cell * letterCells;
 
+  const lcdWordSpacingDelta = computeWordSpacingDeltaMm(
+    settings.wordSpacingCells ?? 1.5,
+    cell,
+    fontFamily,
+    fontSize,
+    settings.fontId
+  );
+  const slantOverhangMm =
+    settings.slantAngle > 0
+      ? xHeightMm * 2.5 * Math.tan((settings.slantAngle * Math.PI) / 180)
+      : 0;
+
   const baseStartX = x + (settings.showRedMargin ? cell * boldEvery + 2 : Math.max(2, cell * 0.6));
   const indentMm = Math.max(cell * 2, xHeightMm * 2);
-  const usableW = w - (baseStartX - x) - 2;
+  const rightPadMm = Math.max(2.5, cell * 0.6) + slantOverhangMm;
+  const usableW = Math.max(20, w - (baseStartX - x) - rightPadMm);
 
   interface LcdRow {
     text: string;
@@ -2057,7 +2079,14 @@ export const LuyenChuDepSvg: React.FC<{
       .map((l) => l.trim())
       .filter(Boolean);
     rawLines.forEach((rawLine) => {
-      const wrapped = wrapLinesToWidth([rawLine], usableW, fontFamily, fontSize, settings.fontId);
+      const wrapped = wrapLinesToWidth(
+        [rawLine],
+        usableW,
+        fontFamily,
+        fontSize,
+        settings.fontId,
+        lcdWordSpacingDelta
+      );
       wrapped.forEach((wLine) => {
         if (rows.length < totalBands) {
           rows.push({ text: wLine, isBold: true, op: 0.96, indent: 0 });
@@ -2095,7 +2124,13 @@ export const LuyenChuDepSvg: React.FC<{
       for (const word of words) {
         const candidate = curLine ? `${curLine} ${word}` : word;
         const maxW = isFirstInPara ? Math.max(20, usableW - indentMm) : usableW;
-        const measured = measureTextMm(candidate, fontFamily, fontSize, settings.fontId);
+        const measured = measureTextMm(
+          candidate,
+          fontFamily,
+          fontSize,
+          settings.fontId,
+          lcdWordSpacingDelta
+        );
         if (curLine && measured > maxW) {
           pushLine(curLine, isFirstInPara);
           curLine = word;
@@ -2122,7 +2157,7 @@ export const LuyenChuDepSvg: React.FC<{
       <rect x={0} y={0} width={width} height={height} fill="#ffffff" />
 
       {settings.showHeader && (
-        <SheetHeader width={width} margin={m} title={settings.title} />
+        <SheetHeader width={width} margin={x} title={settings.title} />
       )}
 
       {renderOLyGrid({
@@ -2200,14 +2235,6 @@ export const LuyenChuDepSvg: React.FC<{
             settings.hp001Join && settings.fontId.startsWith('hp001-')
               ? joinHp001Text(row.text)
               : row.text;
-
-          const lcdWordSpacingDelta = computeWordSpacingDeltaMm(
-            settings.wordSpacingCells ?? 1.5,
-            cell,
-            fontFamily,
-            fontSize,
-            settings.fontId
-          );
 
           return (
             <text
