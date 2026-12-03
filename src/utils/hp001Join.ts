@@ -169,7 +169,11 @@ const E_AFTER_S_FINAL: number[] = [974, 403, 404, 405, 406, 407];
 // e after consonants & medials -> clean low-entry e without crossing bottom-left tick (900..8722)
 const E_CLEAN_AFTER_CONS: number[] = [900, 731, 733, 734, 711, 8722];
 
-// ê after y / Y / u / i / consonants (all 6 tones: 472..477)
+// ê after low-tail consonants & medials (x, đ, d, m, n, t, k, l, h, r, u, i, kh..th, tr, H, K, L, M, R, Gh)
+// Exact ê twin of E_CLEAN_AFTER_CONS (gid 410..415, inner diagonal at y=150 — identical to 'e' in xem & đem!)
+const E_HAT_CLEAN_AFTER_CONS: number[] = [322, 286, 987, 988, 287, 304];
+
+// ê after y / Y (and mid-height exit g, c, p, G) -> raised inner diagonal (472..477)
 const E_HAT_AFTER_Y: number[] = [472, 473, 474, 475, 476, 477];
 
 // ê after b / v (ngang, sắc, huyền, hỏi, ngã, nặng — verified in HP001_4_hang & 5_hang)
@@ -441,9 +445,10 @@ function transformWord(word: string): string {
     // 16. ê / ế / ề / ể / ễ / ệ joining:
     //  - After lowercase b / v: E_HAT_AFTER_BV (313/314/478/317/985/986)
     //  - After lowercase s or uppercase B, T, X (sên, Bế, Bến, Tết, Tên, Xếp): E_HAT_AFTER_S_MID / FINAL
-    //  - After any other lowercase consonant/medial or connecting capital (G, H, K, L, M, R, Y):
-    //    E_HAT_AFTER_Y (472..477, lsb=+27 Normal / -15 Bold) — matches E_CLEAN_AFTER_CONS (900..8722)
-    //    so kết, lết, nết, xênh, mênh, hênh weld seamlessly with ZERO gap and ZERO bottom-left X-crossing!
+    //  - After y / Y or mid-height exit g, c, p, G: E_HAT_AFTER_Y (472..477, raised inner diagonal)
+    //  - After low-tail consonants & medials (x, đ, d, m, n, t, k, l, h, r, u, i, kh..th, tr, H, K, L, M, R, Gh):
+    //    E_HAT_CLEAN_AFTER_CONS (322, 286, 987, 988, 287, 304) — pixel-identical body to E_CLEAN_AFTER_CONS (900)
+    //    so xêm, xế, xên, xếch, đếm, mềm, mến, tên match xem & đem 100%!
     if (!cur.isCap && cur.base === 'ê' && prev) {
       if (!prev.isCap && (prev.base === 'b' || prev.base === 'v')) {
         out.push(fromCodes(E_HAT_AFTER_BV[cur.tone]));
@@ -454,10 +459,18 @@ function transformWord(word: string): string {
         continue;
       }
       if (
-        (!prev.isCap && !O_GROUP.has(prev.base)) ||
-        ['G', 'H', 'K', 'L', 'M', 'R', 'Y'].includes(prev.raw)
+        (!prev.isCap && ['y', 'g', 'c', 'p'].includes(prev.base)) ||
+        prev.raw === 'Y' ||
+        prev.raw === 'G'
       ) {
         out.push(fromCodes(E_HAT_AFTER_Y[cur.tone]));
+        continue;
+      }
+      if (
+        (!prev.isCap && !O_GROUP.has(prev.base)) ||
+        ['H', 'K', 'L', 'M', 'R'].includes(prev.raw)
+      ) {
+        out.push(fromCodes(E_HAT_CLEAN_AFTER_CONS[cur.tone]));
         continue;
       }
     }
