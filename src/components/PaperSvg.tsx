@@ -1220,13 +1220,31 @@ export const GiayOLySvg: React.FC<{
   pageNumber?: number;
   svgId?: string;
 }> = ({ settings, pageNumber = 1, svgId = 'giay-oly-svg' }) => {
-  const { width, height } = getPaperDims(settings.paperSize, settings.orientation);
+  const { width, height } = getPaperDims(settings.paperSize, 'portrait' === settings.orientation ? 'portrait' : 'landscape');
   const m = settings.marginMm;
   const headerH = settings.showHeader ? 21 : 0;
-  const x = m;
+  const rawW = width - m * 2;
+  const rawH = height - m * 2 - headerH;
+  const isBlockGrid =
+    settings.paperStyle === 'oly-4' ||
+    settings.paperStyle === 'oly-5' ||
+    settings.paperStyle === 'grid' ||
+    settings.paperStyle === 'calligraphy';
+  const gridBoldEvery =
+    settings.paperStyle === 'oly-5'
+      ? 5
+      : settings.paperStyle === 'grid'
+      ? Math.max(1, settings.boldInterval)
+      : 4;
+  const blockSize = gridBoldEvery * settings.cellSizeMm;
+  const w = isBlockGrid
+    ? Math.max(blockSize, Math.floor((rawW + 0.05) / blockSize) * blockSize)
+    : rawW;
+  const h = isBlockGrid
+    ? Math.max(blockSize, Math.floor((rawH + 0.05) / blockSize) * blockSize)
+    : rawH;
+  const x = isBlockGrid ? (width - w) / 2 : m;
   const y = m + headerH;
-  const w = width - m * 2;
-  const h = height - m * 2 - headerH;
   const op = settings.lineOpacity / 100;
   const c = settings.lineColor;
 
@@ -1558,7 +1576,7 @@ export const GiayOLySvg: React.FC<{
       <rect x={0} y={0} width={width} height={height} fill="#ffffff" />
 
       {settings.showHeader && (
-        <SheetHeader width={width} margin={m} title={settings.title} />
+        <SheetHeader width={width} margin={x} title={settings.title} />
       )}
 
       {renderPaperPattern()}
