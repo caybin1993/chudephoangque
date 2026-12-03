@@ -347,8 +347,9 @@ function transformWord(word: string, isBoldFont = false): string {
       }
     }
 
-    // 10. q + u (quá, quả, quê, quen, quần, quý...) -> u with clean mid-left diagonal stroke (960)
-    if (!cur.isCap && cur.base === 'u' && cur.tone === 0 && prev && prev.base === 'q') {
+    // 10. q / Q + u before e / ê (Quê, Quen, quê, quen...) -> u with low exit tail (960)
+    // For Quá, Quý, Quân, Quang, Quốc, Quả (non-e/ê), keep standard u (117, rsb=-27) so u's tail never stabs into á/ý/â/a/ô!
+    if (!cur.isCap && cur.base === 'u' && cur.tone === 0 && prev && prev.base === 'q' && next && E_GROUP.has(next.base)) {
       out.push(fromCodes(960));
       continue;
     }
