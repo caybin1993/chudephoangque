@@ -304,14 +304,13 @@ function transformWord(word: string, isBoldFont = false): string {
     }
 
     // 9. Coda joining after uppercase vowels O, Ô, Ơ, E, Ê, I (any tone: Ông, Ơn, Ôm, Ớt, Ốp, Ốc, Em, Êm, Ít, Ép...)
-    // Note: 457/458/459 are thin-weight in HP001 Bold TTFs, so only use them in Normal HP001 fonts.
     if (!cur.isCap && prevUpperVowelJoin) {
-      if (!isBoldFont && cur.base === 'n' && (!next || next.base === 'g')) {
+      if (cur.base === 'n' && (!next || next.base === 'g')) {
         out.push(fromCodes(457, 459));
         continue;
       }
-      if (!isBoldFont && cur.base === 'm' && !next) {
-        out.push(fromCodes(457, 458, 459));
+      if (cur.base === 'm' && !next) {
+        out.push(isBoldFont ? fromCodes(457, 458) : fromCodes(457, 458, 459));
         continue;
       }
       if (cur.base === 't' && !next) {
@@ -492,19 +491,23 @@ function transformWord(word: string, isBoldFont = false): string {
       }
     }
 
-    // 18. Word-initial / isolated m / n contextual forms:
-    //  - Before e / ê -> 917 / 918 (bold in Bold TTFs, curved entry + low exit tail for e/ê)
-    //  - Isolated or before non-e/ê in Normal HP001 -> 457+459 / 457+458+459 (curved arch matching 'nh')
-    //  - In Bold/1oly/2oly HP001 (where 457/458/459 are thin), keep bold 110 / 109 so weight stays uniform!
+    // 18. Word-initial / isolated m / n contextual forms (across ALL 7 HP001 fonts):
+    //  - Before e / ê -> 917 / 918 (curved entry arch + low exit tail for e/ê)
+    //  - Isolated or initial before non-e/ê (n, na, nam, m, ma, mừng...) ->
+    //    n: 457+459 | m: 457+458 (Bold/1oly/2oly) or 457+458+459 (Normal)
+    //    (exact curved primary-school entry arch matching 'nh' + clean natural ending hook!)
+    //  - Medial / final after vowels (an, nam, xem...) -> standard 110 / 109
     if (!cur.isCap && !prev && (cur.base === 'm' || cur.base === 'n')) {
       if (next && E_GROUP.has(next.base)) {
         out.push(fromCodes(INITIAL_MN_BEFORE_E[cur.base]));
         continue;
       }
-      if (!isBoldFont) {
-        out.push(cur.base === 'n' ? fromCodes(457, 459) : fromCodes(457, 458, 459));
-        continue;
+      if (cur.base === 'n') {
+        out.push(fromCodes(457, 459));
+      } else {
+        out.push(isBoldFont ? fromCodes(457, 458) : fromCodes(457, 458, 459));
       }
+      continue;
     }
 
     // 19. Single consonants (b, d, đ, h, k, l, t, x) before e / ê
