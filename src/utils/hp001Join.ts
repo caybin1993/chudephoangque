@@ -347,10 +347,11 @@ function transformWord(word: string, isBoldFont = false): string {
       }
     }
 
-    // 10. q / Q + u before e / ê (Quê, Quen, quê, quen...) -> u with low exit tail (960)
-    // For Quá, Quý, Quân, Quang, Quốc, Quả (non-e/ê), keep standard u (117, rsb=-27) so u's tail never stabs into á/ý/â/a/ô!
+    // 10. q / Q + u before e / ê (Que, Quen, Quê, Quẻ, Quế, que, quen, quê...) -> post-Q u before e/ê (961)
+    // (960 is word-initial 'u' before e/ê; 961 gives exact Q->u=-58 weld matching Quan/Qua's -57!)
+    // For Qua, Quan, Quá, Quý, Quân, Quang, Quốc, Quả (non-e/ê), keep standard u (117, rsb=-27).
     if (!cur.isCap && cur.base === 'u' && cur.tone === 0 && prev && prev.base === 'q' && next && E_GROUP.has(next.base)) {
-      out.push(fromCodes(960));
+      out.push(fromCodes(961));
       continue;
     }
 
