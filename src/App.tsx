@@ -963,7 +963,7 @@ export default function App() {
                   onClick={() => setShowVisitStats((prev) => !prev)}
                   title="Bấm để xem / ẩn thống kê lượt truy cập"
                 >
-                  LUYENCHUDEPHOANGQUE.COM
+                  CHUDEPHOANGQUE.COM
                 </button>{' '}
                 - Đồng hành cùng giáo viên, phụ huynh và học sinh rèn nét chữ đẹp mỗi ngày.
               </div>
@@ -1035,7 +1035,7 @@ export default function App() {
           <section className="contact-hero">
             <div className="contact-hero-badge">
               <Award size={14} />
-              LUYENCHUDEPHOANGQUE.COM
+              CHUDEPHOANGQUE.COM
             </div>
             <h1 className="contact-title">Liên hệ — Chữ Đẹp Hoàng Quế</h1>
             <p className="contact-subtitle">

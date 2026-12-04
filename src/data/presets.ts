@@ -519,7 +519,7 @@ export const DEFAULT_LUYEN_CHU_DEP: LuyenChuDepSettings = {
   showRedMargin: false,
   showHeader: true,
   title: 'PHIẾU LUYỆN CHỮ NGHIÊNG',
-  footerText: 'LUYENCHUDEPHOANGQUE.COM • Luyện chữ đẹp',
+  footerText: 'CHUDEPHOANGQUE.COM • Luyện chữ đẹp',
   paperSize: 'A4',
   marginMm: 12,
   hp001Join: true,
