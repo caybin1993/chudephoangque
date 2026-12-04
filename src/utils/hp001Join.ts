@@ -188,9 +188,11 @@ const I_HIGH: number[] = [901, 357, 368, 369, 378, 379];
 const U_HIGH: number[] = [943, 508, 509, 510, 511, 7808];
 const UW_HIGH: number[] = [944, 7809, 7810, 7811, 7812, 7813];
 
-// Isolated / word-initial i & y with slanted upward diagonal entry stroke (all 6 tones, matching 'yêu')
+// Isolated / word-initial i, y, u & ư with slanted upward diagonal entry stroke (all 6 tones, matching 'yêu')
 const I_INITIAL: number[] = [321, 350, 351, 262, 263, 337];
 const Y_INITIAL: number[] = [8976, 282, 341, 344, 345, 730];
+const U_INITIAL: number[] = [270, 978, 268, 269, 979, 355];
+const UW_INITIAL: number[] = [340, 354, 327, 328, 336, 980];
 
 function transformWord(word: string, isBoldFont = false): string {
   const chars = Array.from(word);
@@ -407,7 +409,7 @@ function transformWord(word: string, isBoldFont = false): string {
       }
     }
 
-    // 12. u joining rules (bút, vui, sức, Bút, Tú, Đủ, Cú, Xuân, Êu, Ỉu, suê, buê, thuê, huệ...)
+    // 12. u joining rules (u, uế, uống, bút, vui, sức, Bút, Tú, Đủ, Cú, Xuân, Êu, Ỉu, suê, buê, thuê, huệ...)
     if (!cur.isCap && cur.base === 'u') {
       if (prevIsHighExit) {
         if (cur.tone === 0 && next && E_GROUP.has(next.base)) {
@@ -417,16 +419,30 @@ function transformWord(word: string, isBoldFont = false): string {
         out.push(iuBridge + fromCodes(U_HIGH[cur.tone])); // High-entry u (bút, vui, sức, Bút, Tú, Đủ, Cú, Xuân)
         continue;
       }
+      if (!prev || prev.raw === 'N' || prev.raw === 'P') {
+        if (cur.tone === 0 && next && E_GROUP.has(next.base)) {
+          out.push(fromCodes(960)); // Word-initial u before e/ê (slanted entry + low exit tail)
+        } else {
+          out.push(fromCodes(U_INITIAL[cur.tone])); // Isolated / initial u with slanted entry stroke
+        }
+        continue;
+      }
       if (cur.tone === 0 && prev && next && E_GROUP.has(next.base)) {
         out.push(fromCodes(961)); // u after consonant before e/ê (thuê, huệ, tuệ)
         continue;
       }
     }
 
-    // 13. ư joining rules (bức, bướm, vườn, sữa, Bướm, Từ, Tươi, Cửa, Đường, Xưa...)
-    if (!cur.isCap && cur.base === 'ư' && prevIsHighExit) {
-      out.push(iuBridge + fromCodes(UW_HIGH[cur.tone]));
-      continue;
+    // 13. ư joining rules (ư, ưng, ưa, bức, bướm, vườn, sữa, Bướm, Từ, Tươi, Cửa, Đường, Xưa...)
+    if (!cur.isCap && cur.base === 'ư') {
+      if (prevIsHighExit) {
+        out.push(iuBridge + fromCodes(UW_HIGH[cur.tone]));
+        continue;
+      }
+      if (!prev || prev.raw === 'N' || prev.raw === 'P') {
+        out.push(fromCodes(UW_INITIAL[cur.tone])); // Isolated / initial ư with slanted entry stroke
+        continue;
+      }
     }
 
     // 14. y / Y contextual forms:
