@@ -188,6 +188,10 @@ const I_HIGH: number[] = [901, 357, 368, 369, 378, 379];
 const U_HIGH: number[] = [943, 508, 509, 510, 511, 7808];
 const UW_HIGH: number[] = [944, 7809, 7810, 7811, 7812, 7813];
 
+// Isolated / word-initial i & y with slanted upward diagonal entry stroke (all 6 tones, matching 'yêu')
+const I_INITIAL: number[] = [321, 350, 351, 262, 263, 337];
+const Y_INITIAL: number[] = [8976, 282, 341, 344, 345, 730];
+
 function transformWord(word: string, isBoldFont = false): string {
   const chars = Array.from(word);
   const infos = chars.map(analyzeChar);
@@ -377,7 +381,7 @@ function transformWord(word: string, isBoldFont = false): string {
       ((!prev.isCap && prev.base === 's') || (prev.isCap && BRIDGE_454_BEFORE_IU.has(prevUpperBase)));
     const iuBridge = needsBridge454 ? fromCodes(454) : '';
 
-    // 11. i joining rules (Ơi, Ời, Ôi, Oi, Bí, Đi, Tí, Xíu, Gió, biếc, viết, bình, sĩ, tiếng, kiến...)
+    // 11. i joining rules (i, in, ít, biếc, viết, bình, sĩ, tiếng, kiến...)
     if (!cur.isCap && cur.base === 'i') {
       if (prevIsHighExit) {
         if (cur.tone === 0 && next && E_GROUP.has(next.base)) {
@@ -389,12 +393,16 @@ function transformWord(word: string, isBoldFont = false): string {
       }
       if (cur.tone === 0 && next && E_GROUP.has(next.base)) {
         if (!prev) {
-          out.push(fromCodes(920)); // Word-initial i before ê
+          out.push(fromCodes(920)); // Word-initial i before e/ê
         } else if (!['a', 'p', 'u', 'ư'].includes(prev.base)) {
           out.push(fromCodes(919)); // Consonant + i before e/ê (tiếng, kiến, miền, chiều)
         } else {
           out.push(cur.raw);
         }
+        continue;
+      }
+      if (!prev || prev.raw === 'N' || prev.raw === 'P') {
+        out.push(fromCodes(I_INITIAL[cur.tone])); // Isolated / initial i with diagonal entry stroke
         continue;
       }
     }
@@ -421,7 +429,9 @@ function transformWord(word: string, isBoldFont = false): string {
       continue;
     }
 
-    // 14. y / Y before ê -> joined y (912 word-initial, 911 after consonant, 972 uppercase Y)
+    // 14. y / Y contextual forms:
+    //  - Before ê -> joined y (912 word-initial 'yêu', 911 after consonant, 972 uppercase Y)
+    //  - Isolated / word-initial NOT before ê -> 8976..730 (slanted upward entry stroke matching 'yêu'!)
     if (cur.base === 'y' && cur.tone === 0 && next && next.base === 'ê') {
       if (cur.isCap) {
         out.push(fromCodes(972));
@@ -430,6 +440,10 @@ function transformWord(word: string, isBoldFont = false): string {
       } else {
         out.push(fromCodes(911));
       }
+      continue;
+    }
+    if (!cur.isCap && cur.base === 'y' && (!prev || prev.raw === 'N' || prev.raw === 'P')) {
+      out.push(fromCodes(Y_INITIAL[cur.tone]));
       continue;
     }
 
