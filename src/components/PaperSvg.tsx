@@ -2376,57 +2376,228 @@ export const LuyenChuDepSvg: React.FC<{
 /* ============================================================
    5. TẬP VIẾT TIẾNG ANH (4 DÒNG KẺ)
 ============================================================ */
+export interface TiengAnhRowPlan {
+  kind: 'sample' | 'trace' | 'note' | 'blank';
+  text: string;
+  phoneticHint?: string;
+  traceStepIndex: number;
+  totalTraceSteps: number;
+}
+
+export interface TiengAnhPageData {
+  pageIndex: number;
+  rows: TiengAnhRowPlan[];
+}
+
+function computeTiengAnhLayout(settings: TiengAnhSettings) {
+  const { width, height } = getPaperDims(settings.paperSize, 'portrait');
+  const isOly4 = settings.paperStyle !== 'dong-ke-4';
+  const marginY = settings.marginMm;
+  const headerH = settings.showHeader ? 20 : 0;
+
+  if (isOly4) {
+    const cell = settings.cellSizeMm || 2.5;
+    const bandH = cell * 4;
+    const blockW = cell * 4;
+    const rawContentW = width - marginY * 2;
+    const contentW = Math.max(blockW, Math.floor((rawContentW + 0.05) / blockW) * blockW);
+    const contentX = (width - contentW) / 2;
+    const extraBottomCells = 2;
+    const usableFirstH = height - marginY * 2 - headerH - extraBottomCells * cell;
+    const usableNextH = height - marginY * 2 - extraBottomCells * cell;
+    const firstPageBands = Math.max(1, Math.floor((usableFirstH + 0.05) / bandH));
+    const nextPageBands = Math.max(1, Math.floor((usableNextH + 0.05) / bandH));
+    const xRatio = settings.fontId.startsWith('hp001-') ? 0.40234 : 0.52;
+    const fontSize = cell / xRatio;
+
+    return {
+      width,
+      height,
+      isOly4: true,
+      marginY,
+      headerH,
+      contentX,
+      contentW,
+      cell,
+      bandH,
+      step: bandH,
+      extraBottomCells,
+      firstPageBands,
+      nextPageBands,
+      baselineInBand: bandH,
+      fontSize,
+    };
+  }
+
+  const unit = settings.lineSpacingMm || 6;
+  const bandH = unit * 3;
+  const step = bandH + unit * 1.25;
+  const contentX = marginY;
+  const contentW = width - marginY * 2;
+  const firstPageBands = Math.max(1, Math.floor((height - marginY * 2 - headerH) / step));
+  const nextPageBands = Math.max(1, Math.floor((height - marginY * 2) / step));
+  const fontSize = settings.fontId.startsWith('hp001-') ? unit / 0.40234 : unit * 1.85;
+
+  return {
+    width,
+    height,
+    isOly4: false,
+    marginY,
+    headerH,
+    contentX,
+    contentW,
+    cell: unit,
+    bandH,
+    step,
+    extraBottomCells: 0,
+    firstPageBands,
+    nextPageBands,
+    baselineInBand: unit * 2,
+    fontSize,
+  };
+}
+
+const SECTION_HEADING_RE = /^(Unit \d+:|Grammar \d+:|Vocabulary$|Sentences$|Examples$)/i;
+
+export function paginateTiengAnh(settings: TiengAnhSettings): TiengAnhPageData[] {
+  const L = computeTiengAnhLayout(settings);
+  const fontFamily = getFontFamily(settings.fontId);
+  const usableW = Math.max(20, L.contentW - 2.4);
+  const noteFontSize = L.isOly4 ? Math.min(3.3, Math.max(2.4, L.cell * 1.2)) : Math.min(3.6, L.cell * 0.62);
+
+  const allRows: TiengAnhRowPlan[] = [];
+  const rawLines = settings.text.split(/\r?\n/);
+
+  for (const rawLine of rawLines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      allRows.push({ kind: 'blank', text: '', traceStepIndex: 0, totalTraceSteps: 1 });
+      continue;
+    }
+
+    if (trimmed.startsWith('>')) {
+      const noteBody = trimmed.slice(1).trim();
+      const wrappedNotes = wrapLinesToWidth(
+        [noteBody],
+        usableW,
+        "'Be Vietnam Pro', sans-serif",
+        noteFontSize,
+        'be-vietnam'
+      );
+      wrappedNotes.forEach((wn) => {
+        allRows.push({ kind: 'note', text: wn, traceStepIndex: 0, totalTraceSteps: 1 });
+      });
+      continue;
+    }
+
+    const parts = trimmed.split('|');
+    const rawSample = (parts[0] || '').trim();
+    if (!rawSample) continue;
+    const rawIpa = (parts[1] || '').trim();
+    const rawMeaning = (parts[2] || '').trim();
+    const phoneticHint = settings.showPhonetics
+      ? [rawIpa, rawMeaning].filter(Boolean).join(' – ')
+      : '';
+    const traceBase = rawSample.replace(/^\d+\.\s+/, '');
+    const isStructural = SECTION_HEADING_RE.test(traceBase);
+    const traceRepeats = isStructural
+      ? Math.min(1, Math.max(0, settings.linesPerSample))
+      : Math.max(0, settings.linesPerSample);
+
+    if (settings.boldFirstSample || phoneticHint) {
+      const sampleWrapped = wrapLinesToWidth([rawSample], usableW, fontFamily, L.fontSize, settings.fontId);
+      const sampleWidthFirst = measureTextMm(
+        sampleWrapped[0] || rawSample,
+        fontFamily,
+        L.fontSize,
+        settings.fontId
+      );
+      const hintFont = L.isOly4 ? Math.min(3.0, Math.max(2.2, L.cell * 1.12)) : Math.min(3.2, L.cell * 0.55);
+      const hintWidth = phoneticHint
+        ? measureTextMm(phoneticHint, "'Be Vietnam Pro', sans-serif", hintFont, 'be-vietnam')
+        : 0;
+      const hintFitsInline =
+        Boolean(phoneticHint) && sampleWrapped.length === 1 && sampleWidthFirst + 3.2 + hintWidth <= usableW;
+
+      sampleWrapped.forEach((sw, idx) => {
+        allRows.push({
+          kind: 'sample',
+          text: sw,
+          phoneticHint: hintFitsInline && idx === 0 ? phoneticHint : undefined,
+          traceStepIndex: 0,
+          totalTraceSteps: 1,
+        });
+      });
+
+      if (phoneticHint && !hintFitsInline) {
+        const wrappedHint = wrapLinesToWidth(
+          [phoneticHint],
+          usableW,
+          "'Be Vietnam Pro', sans-serif",
+          noteFontSize,
+          'be-vietnam'
+        );
+        wrappedHint.forEach((wh) => {
+          allRows.push({ kind: 'note', text: wh, traceStepIndex: 0, totalTraceSteps: 1 });
+        });
+      }
+    }
+
+    const wrappedTrace = wrapLinesToWidth([traceBase], usableW, fontFamily, L.fontSize, settings.fontId);
+    const actualTraceCount =
+      !settings.boldFirstSample && !phoneticHint ? Math.max(1, traceRepeats) : traceRepeats;
+
+    for (let r = 0; r < actualTraceCount; r++) {
+      for (const wt of wrappedTrace) {
+        allRows.push({
+          kind: 'trace',
+          text: wt,
+          traceStepIndex: r,
+          totalTraceSteps: actualTraceCount,
+        });
+      }
+    }
+
+    if (!isStructural && settings.blankLinesAfter > 0) {
+      for (let b = 0; b < settings.blankLinesAfter; b++) {
+        allRows.push({ kind: 'blank', text: '', traceStepIndex: 0, totalTraceSteps: 1 });
+      }
+    }
+  }
+
+  const pages: TiengAnhPageData[] = [];
+  let cursor = 0;
+  let pageIndex = 0;
+  while (cursor < allRows.length || pageIndex === 0) {
+    const cap = pageIndex === 0 ? L.firstPageBands : L.nextPageBands;
+    pages.push({
+      pageIndex,
+      rows: allRows.slice(cursor, cursor + cap),
+    });
+    cursor += cap;
+    pageIndex++;
+    if (cursor >= allRows.length) break;
+  }
+  return pages;
+}
+
 export const TiengAnhSvg: React.FC<{
   settings: TiengAnhSettings;
   studentName?: string;
+  pageData?: TiengAnhPageData;
   svgId?: string;
-}> = ({ settings, studentName, svgId = 'tieng-anh-svg' }) => {
-  const { width, height } = getPaperDims(settings.paperSize, 'portrait');
-  const m = settings.marginMm;
-  const headerH = settings.showHeader ? 21 : 0;
-  const x = m;
-  const y = m + headerH;
-  const w = width - m * 2;
-  const h = height - m * 2 - headerH;
-
-  const unit = settings.lineSpacingMm; // distance between each of the 4 lines
-  const bandH = unit * 3;
-  const gap = unit * 1.25;
-  const step = bandH + gap;
-  const totalBands = Math.floor(h / step);
-
+}> = ({ settings, studentName, pageData, svgId = 'tieng-anh-svg' }) => {
+  const L = computeTiengAnhLayout(settings);
+  const { width, height, marginY, contentX, contentW, bandH, step, fontSize } = L;
+  const pageIndex = pageData ? pageData.pageIndex : 0;
+  const showHeaderOnPage = settings.showHeader && pageIndex === 0;
+  const contentY = marginY + (showHeaderOnPage ? L.headerH : 0);
+  const totalBands = pageIndex === 0 ? L.firstPageBands : L.nextPageBands;
+  const rows = pageData ? pageData.rows : paginateTiengAnh(settings)[0]?.rows || [];
   const fontFamily = getFontFamily(settings.fontId);
-  const fontSize = unit * 1.85;
-
-  const inputLines = wrapLinesToWidth(
-    settings.text.split('\n'),
-    w - 4,
-    fontFamily,
-    fontSize,
-    settings.fontId
-  );
-
-  interface EnRow {
-    text: string;
-    isBlank: boolean;
-    repIdx: number;
-    totalReps: number;
-  }
-
-  const rows: EnRow[] = [];
-  if (inputLines.length > 0) {
-    let idx = 0;
-    while (rows.length < totalBands) {
-      const prompt = inputLines[idx % inputLines.length];
-      for (let r = 0; r < settings.linesPerSample && rows.length < totalBands; r++) {
-        rows.push({ text: prompt, isBlank: false, repIdx: r, totalReps: settings.linesPerSample });
-      }
-      for (let b = 0; b < settings.blankLinesAfter && rows.length < totalBands; b++) {
-        rows.push({ text: '', isBlank: true, repIdx: 0, totalReps: 1 });
-      }
-      idx++;
-    }
-  }
+  const gridBottom = contentY + totalBands * step + L.extraBottomCells * L.cell;
+  const hintFont = L.isOly4 ? Math.min(3.0, Math.max(2.2, L.cell * 1.12)) : Math.min(3.2, L.cell * 0.55);
+  const noteFont = L.isOly4 ? Math.min(3.3, Math.max(2.4, L.cell * 1.2)) : Math.min(3.6, L.cell * 0.62);
 
   return (
     <svg
@@ -2441,103 +2612,224 @@ export const TiengAnhSvg: React.FC<{
 
       <PageBorderDecoration theme={settings.decoration} width={width} height={height} />
 
-      {settings.showHeader && (
+      {showHeaderOnPage && (
         <SheetHeader
           width={width}
-          margin={m}
+          margin={marginY}
           title={settings.title}
           studentName={studentName}
           isEnglish
         />
       )}
 
-      {Array.from({ length: totalBands }).map((_, b) => {
-        const by = y + b * step;
-        const baselineY = by + unit * 2;
-        const row = rows[b];
+      {L.isOly4 ? (
+        <>
+          {renderOLyGrid({
+            x: contentX,
+            y: contentY,
+            width: contentW,
+            height: totalBands * bandH + L.extraBottomCells * L.cell,
+            cellSize: L.cell,
+            boldEvery: 4,
+            verticalBoldEvery: 4,
+            color: settings.gridColor || '#2563eb',
+            opacity: settings.gridOpacity ?? 40,
+            showRedMargin: false,
+            clipId: `${svgId}-oly-clip`,
+          })}
+          {Array.from({ length: totalBands }).map((_, b) => {
+            const baseY = contentY + (b + 1) * bandH;
+            const dashOp = Math.min(0.45, ((settings.gridOpacity ?? 40) / 100) * 0.8);
+            return (
+              <g key={`en-cue-${b}`}>
+                <line
+                  x1={contentX}
+                  y1={baseY}
+                  x2={contentX + contentW}
+                  y2={baseY}
+                  stroke={settings.gridColor || '#2563eb'}
+                  strokeWidth={0.42}
+                  strokeOpacity={Math.min(0.9, ((settings.gridOpacity ?? 40) / 100) * 1.7)}
+                />
+                <line
+                  x1={contentX}
+                  y1={baseY - L.cell}
+                  x2={contentX + contentW}
+                  y2={baseY - L.cell}
+                  stroke={settings.gridColor || '#2563eb'}
+                  strokeWidth={0.22}
+                  strokeOpacity={dashOp}
+                  strokeDasharray="1.3 1.1"
+                />
+                <line
+                  x1={contentX}
+                  y1={baseY - L.cell * 2}
+                  x2={contentX + contentW}
+                  y2={baseY - L.cell * 2}
+                  stroke={settings.gridColor || '#2563eb'}
+                  strokeWidth={0.18}
+                  strokeOpacity={dashOp * 0.75}
+                  strokeDasharray="1.3 1.1"
+                />
+              </g>
+            );
+          })}
+        </>
+      ) : (
+        Array.from({ length: totalBands }).map((_, b) => {
+          const by = contentY + b * step;
+          const unit = L.cell;
+          const baseY = by + L.baselineInBand;
+          return (
+            <g key={`en-band-${b}`}>
+              <line x1={contentX} y1={by} x2={contentX + contentW} y2={by} stroke="#3b82f6" strokeWidth={0.22} strokeOpacity={0.5} />
+              <line
+                x1={contentX}
+                y1={by + unit}
+                x2={contentX + contentW}
+                y2={by + unit}
+                stroke="#3b82f6"
+                strokeWidth={0.22}
+                strokeOpacity={0.55}
+                strokeDasharray="1.4 1.1"
+              />
+              <line
+                x1={contentX}
+                y1={baseY}
+                x2={contentX + contentW}
+                y2={baseY}
+                stroke="#ef4444"
+                strokeWidth={0.34}
+                strokeOpacity={0.65}
+              />
+              <line
+                x1={contentX}
+                y1={by + unit * 3}
+                x2={contentX + contentW}
+                y2={by + unit * 3}
+                stroke="#3b82f6"
+                strokeWidth={0.22}
+                strokeOpacity={0.5}
+              />
+            </g>
+          );
+        })
+      )}
 
-        const estCharW = fontSize * 0.52;
-        const wordW = row?.text ? Math.max(fontSize * 1.4, row.text.length * estCharW) : 0;
-        const gapW = fontSize * 0.9;
-        const repeatCount =
-          row && !row.isBlank && settings.repeatAcrossLine
-            ? Math.max(1, Math.floor((w - 4 + gapW) / (wordW + gapW)))
+      <defs>
+        <clipPath id={`${svgId}-text-clip`}>
+          <rect
+            x={contentX - 1}
+            y={contentY - 2}
+            width={contentW + 2}
+            height={gridBottom - contentY + 4}
+          />
+        </clipPath>
+      </defs>
+
+      <g clipPath={`url(#${svgId}-text-clip)`}>
+        {Array.from({ length: totalBands }).map((_, b) => {
+          const row = rows[b];
+          if (!row || row.kind === 'blank' || !row.text) return null;
+
+          const by = contentY + b * step;
+          const baselineY = by + L.baselineInBand - (L.isOly4 ? 0 : 0.35);
+          const startX = contentX + 1.2;
+          const usableW = Math.max(10, contentW - 2.4);
+
+          if (row.kind === 'note') {
+            return (
+              <text
+                key={`en-note-${b}`}
+                x={startX}
+                y={baselineY}
+                fontFamily="'Be Vietnam Pro', sans-serif"
+                fontSize={noteFont}
+                fontWeight={row.text.startsWith('Rules') || row.text.startsWith('Concept') ? 700 : 500}
+                fill="#334155"
+              >
+                {row.text}
+              </text>
+            );
+          }
+
+          if (row.kind === 'sample') {
+            const sampleW = measureTextMm(row.text, fontFamily, fontSize, settings.fontId);
+            return (
+              <g key={`en-sample-${b}`}>
+                <text
+                  x={startX}
+                  y={baselineY}
+                  fontFamily={fontFamily}
+                  fontSize={fontSize}
+                  fill={settings.inkColor}
+                  fillOpacity={0.95}
+                  fontWeight={SECTION_HEADING_RE.test(row.text) ? 600 : 400}
+                >
+                  {row.text}
+                </text>
+                {row.phoneticHint && (
+                  <text
+                    x={startX + sampleW + 3.2}
+                    y={baselineY}
+                    fontFamily="'Be Vietnam Pro', 'Segoe UI', sans-serif"
+                    fontSize={hintFont}
+                    fill="#475569"
+                  >
+                    {row.phoneticHint}
+                  </text>
+                )}
+              </g>
+            );
+          }
+
+          const wordW = Math.max(fontSize * 1.2, measureTextMm(row.text, fontFamily, fontSize, settings.fontId));
+          const gapW = Math.max(4.5, fontSize * 1.05);
+          const repeatCount = settings.repeatAcrossLine
+            ? Math.max(1, Math.floor((usableW + gapW) / (wordW + gapW)))
             : 1;
 
-        return (
-          <g key={`en-band-${b}`}>
-            {/* 4-line English guide */}
-            <line x1={x} y1={by} x2={x + w} y2={by} stroke="#3b82f6" strokeWidth={0.22} strokeOpacity={0.5} />
-            <line
-              x1={x}
-              y1={by + unit}
-              x2={x + w}
-              y2={by + unit}
-              stroke="#3b82f6"
-              strokeWidth={0.22}
-              strokeOpacity={0.55}
-              strokeDasharray="1.4 1.1"
-            />
-            <line
-              x1={x}
-              y1={baselineY}
-              x2={x + w}
-              y2={baselineY}
-              stroke="#ef4444"
-              strokeWidth={0.34}
-              strokeOpacity={0.65}
-            />
-            <line
-              x1={x}
-              y1={by + unit * 3}
-              x2={x + w}
-              y2={by + unit * 3}
-              stroke="#3b82f6"
-              strokeWidth={0.22}
-              strokeOpacity={0.5}
-            />
+          let op = settings.traceOpacity / 100;
+          if (settings.progressiveFade && row.totalTraceSteps > 1) {
+            const rowProgress = row.traceStepIndex / Math.max(1, row.totalTraceSteps);
+            op = Math.max(0.14, op * (1 - rowProgress * 0.55));
+          }
 
-            {row && !row.isBlank && row.text && (
-              <g>
-                {Array.from({ length: repeatCount }).map((__, cIdx) => {
-                  const tx = x + 2 + cIdx * (wordW + gapW);
-                  const isFirstBold = settings.boldFirstSample && cIdx === 0 && row.repIdx === 0;
-                  let op = settings.traceOpacity / 100;
-                  if (settings.progressiveFade && !isFirstBold) {
-                    const progress =
-                      repeatCount > 1
-                        ? cIdx / Math.max(1, repeatCount - 1)
-                        : row.repIdx / Math.max(1, row.totalReps);
-                    op = Math.max(0.12, op * (1 - progress * 0.6));
-                  }
-                  const styleProps = getTraceSvgProps(
-                    settings.traceStyle,
-                    settings.inkColor,
-                    op,
-                    isFirstBold
-                  );
-                  return (
-                    <text
-                      key={`en-${b}-${cIdx}`}
-                      x={tx}
-                      y={baselineY - 0.35}
-                      fontFamily={fontFamily}
-                      fontSize={fontSize}
-                      {...styleProps}
-                    >
-                      {row.text}
-                    </text>
-                  );
-                })}
-              </g>
-            )}
-          </g>
-        );
-      })}
+          return (
+            <g key={`en-trace-${b}`}>
+              {Array.from({ length: repeatCount }).map((__, cIdx) => {
+                const tx = startX + cIdx * (wordW + gapW);
+                const cellOp =
+                  settings.progressiveFade && repeatCount > 1 && row.totalTraceSteps <= 1
+                    ? Math.max(0.14, op * (1 - (cIdx / Math.max(1, repeatCount - 1)) * 0.5))
+                    : op;
+                const styleProps = getTraceSvgProps(
+                  settings.traceStyle,
+                  settings.inkColor,
+                  cellOp,
+                  false
+                );
+                return (
+                  <text
+                    key={`en-${b}-${cIdx}`}
+                    x={tx}
+                    y={baselineY}
+                    fontFamily={fontFamily}
+                    fontSize={fontSize}
+                    {...styleProps}
+                  >
+                    {row.text}
+                  </text>
+                );
+              })}
+            </g>
+          );
+        })}
+      </g>
 
       {settings.footerText.trim() && (
         <text
-          x={width - m}
+          x={width - marginY}
           y={height - 5.5}
           textAnchor="end"
           fontFamily="'Be Vietnam Pro', sans-serif"

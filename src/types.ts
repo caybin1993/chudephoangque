@@ -184,13 +184,19 @@ export interface LuyenChuDepSettings {
 export interface TiengAnhSettings {
   text: string;
   fontId: string;
-  lineSpacingMm: number; // 5, 6, 7, 8
+  paperStyle: 'oly-4' | 'dong-ke-4';
+  cellSizeMm: number; // 2, 2.5, 3 (for oly-4)
+  lineSpacingMm: number; // 5, 6, 7, 8 (for dong-ke-4)
   traceStyle: TraceStyle;
   traceOpacity: number;
   inkColor: string;
+  gridColor: string;
+  gridOpacity: number;
   boldFirstSample: boolean;
   progressiveFade: boolean;
   repeatAcrossLine: boolean;
+  showPhonetics: boolean;
+  selectedLessonId?: string;
   linesPerSample: number;
   blankLinesAfter: number;
   showHeader: boolean;

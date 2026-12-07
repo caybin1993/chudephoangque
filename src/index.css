@@ -1540,6 +1540,99 @@ a.contact-info-value:hover {
   color: #15803d;
 }
 
+.cat-unit {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.field-hint {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin-top: -2px;
+  line-height: 1.4;
+}
+
+.en-ref-box {
+  border: 1px solid #ddd6fe;
+  background: #f5f3ff;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.en-ref-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: transparent;
+  border: none;
+  color: #5b21b6;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.en-ref-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.en-ref-body {
+  background: #ffffff;
+  border-top: 1px solid #ede9fe;
+  padding: 8px 10px;
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.en-ref-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink);
+  padding-bottom: 4px;
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.en-ref-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.en-ref-ipa {
+  color: #6d28d9;
+  font-family: 'Segoe UI', 'Be Vietnam Pro', sans-serif;
+  font-size: 11.5px;
+}
+
+.en-ref-vi {
+  color: var(--ink-muted);
+  font-size: 11.5px;
+}
+
+.en-ref-rule {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.en-ref-concept {
+  font-size: 11.5px;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
 .lesson-item-preview {
   font-size: 11.5px;
   color: var(--ink-muted);

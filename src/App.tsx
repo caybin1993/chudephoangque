@@ -50,19 +50,21 @@ import {
   TapToNetSvg,
   TapVietPageData,
   TapVietSvg,
+  TiengAnhPageData,
   TiengAnhSvg,
   getPaperDims,
   paginateTapToNet,
   paginateTapViet,
+  paginateTiengAnh,
 } from './components/PaperSvg';
 import {
   GiayOLyControls,
   LuyenChuDepControls,
   TapToNetControls,
   TapVietControls,
-  TiengAnhControls,
 } from './components/ControlPanels';
 import { BaiTapControls } from './components/BaiTapPanel';
+import { EnglishExerciseControls } from './components/EnglishExercisePanel';
 import { LESSONS_157, WritingLesson } from './data/lessons157';
 import { exportSvgsToPdf, triggerNativePrint } from './utils/exportPdf';
 import { trackAndLoadVisits, VisitStats } from './utils/visitCounter';
@@ -156,11 +158,12 @@ const TOOLS: ToolCardMeta[] = [
   },
   {
     id: 'tieng-anh',
-    title: 'Phiếu tập viết Tiếng Anh',
-    shortTitle: 'Tiếng Anh 4 dòng',
-    grade: 'Tiểu học – THCS',
+    title: 'Bài tập Tiếng Anh (Lớp 1–5)',
+    shortTitle: 'Bài tập Tiếng Anh',
+    grade: 'Lớp 1 – 5',
     categories: ['all', 'tieu-hoc', 'thcs', 'tieng-anh'],
-    desc: 'Giấy kẻ ngang 4 dòng chuẩn luyện chữ Tiếng Anh (5–8 mm) với 9 bộ từ vựng mẫu (Chữ cái a–z, Số 1–10, Màu sắc, Con vật, Gia đình, Câu chào hỏi) để in ngay.',
+    featured: true,
+    desc: 'Kho 92 Unit Global Success & 69 bài Ngữ pháp Tiếng Anh lớp 1–5 kèm phiên âm IPA Anh–Anh và nghĩa tiếng Việt trên giấy 4 ô ly / 4 dòng nét đứt.',
     shadowColor: '#7c3aed',
     stripBg: '#f5f3ff',
     iconBg: '#ede9fe',
@@ -381,18 +384,55 @@ const MiniToolPreview: React.FC<{ id: Exclude<AppView, 'home'> }> = ({ id }) => 
   return (
     <svg viewBox="0 0 280 86" fill="none" aria-hidden="true">
       <rect width="280" height="86" fill="#ffffff" />
-      <line x1="12" y1="16" x2="268" y2="16" stroke="#60a5fa" strokeWidth="0.8" strokeOpacity="0.65" />
-      <line x1="12" y1="34" x2="268" y2="34" stroke="#60a5fa" strokeWidth="0.8" strokeDasharray="4 3" strokeOpacity="0.7" />
-      <line x1="12" y1="54" x2="268" y2="54" stroke="#2563eb" strokeWidth="1.25" strokeOpacity="0.82" />
-      <line x1="12" y1="72" x2="268" y2="72" stroke="#60a5fa" strokeWidth="0.8" strokeOpacity="0.65" />
-      <text x="18" y="53" fontFamily="'Andika', sans-serif" fontSize="26" fill="#1e293b">
-        Hello!
+      <line x1="10" y1="14" x2="270" y2="14" stroke="#7c3aed" strokeWidth="0.6" strokeOpacity="0.35" />
+      <line x1="10" y1="26" x2="270" y2="26" stroke="#7c3aed" strokeWidth="0.45" strokeDasharray="3 2.5" strokeOpacity="0.45" />
+      <line x1="10" y1="38" x2="270" y2="38" stroke="#7c3aed" strokeWidth="1" strokeOpacity="0.65" />
+      <line x1="10" y1="54" x2="270" y2="54" stroke="#7c3aed" strokeWidth="0.45" strokeDasharray="3 2.5" strokeOpacity="0.45" />
+      <line x1="10" y1="68" x2="270" y2="68" stroke="#7c3aed" strokeWidth="1" strokeOpacity="0.65" />
+      <text x="16" y="37" fontFamily="'Andika', sans-serif" fontSize="18" fill="#1e293b">
+        1. ball
       </text>
-      <text x="104" y="53" fontFamily="'Andika', sans-serif" fontSize="26" fill="#1e293b" fillOpacity="0.32">
-        Hello!
+      <text x="84" y="36" fontFamily="'Be Vietnam Pro', sans-serif" fontSize="11.5" fill="#6d28d9">
+        /bɔːl/ – quả bóng
       </text>
-      <text x="190" y="53" fontFamily="'Andika', sans-serif" fontSize="26" fill="#1e293b" fillOpacity="0.18">
-        Hello!
+      <text
+        x="16"
+        y="67"
+        fontFamily="'Andika', sans-serif"
+        fontSize="18"
+        fill="none"
+        stroke="#1e293b"
+        strokeOpacity="0.48"
+        strokeWidth="0.8"
+        strokeDasharray="2.5 2"
+      >
+        ball
+      </text>
+      <text
+        x="86"
+        y="67"
+        fontFamily="'Andika', sans-serif"
+        fontSize="18"
+        fill="none"
+        stroke="#1e293b"
+        strokeOpacity="0.28"
+        strokeWidth="0.8"
+        strokeDasharray="2.5 2"
+      >
+        ball
+      </text>
+      <text
+        x="156"
+        y="67"
+        fontFamily="'Andika', sans-serif"
+        fontSize="18"
+        fill="none"
+        stroke="#1e293b"
+        strokeOpacity="0.18"
+        strokeWidth="0.8"
+        strokeDasharray="2.5 2"
+      >
+        ball
       </text>
     </svg>
   );
@@ -452,6 +492,7 @@ const SLUG_TO_VIEW: Record<string, AppView> = {
   'luyen-chu-dep': 'luyen-chu-dep',
   'luyen-chu-dep-chu-nghieng': 'luyen-chu-dep',
   'tap-viet-tieng-anh': 'tieng-anh',
+  'bai-tap-tieng-anh': 'tieng-anh',
   'tieng-anh': 'tieng-anh',
   'lien-he': 'lien-he',
 };
@@ -463,7 +504,7 @@ const VIEW_TITLES: Record<AppView, string> = {
   'giay-o-ly': 'Giấy ô ly & chuyên dụng — CHỮ ĐẸP HOÀNG QUẾ',
   'tap-to-net': 'Tập tô nét cơ bản — CHỮ ĐẸP HOÀNG QUẾ',
   'luyen-chu-dep': 'Luyện chữ đẹp & chữ nghiêng — CHỮ ĐẸP HOÀNG QUẾ',
-  'tieng-anh': 'Phiếu tập viết Tiếng Anh — CHỮ ĐẸP HOÀNG QUẾ',
+  'tieng-anh': 'Bài tập Tiếng Anh lớp 1–5 (92 Unit & Ngữ pháp) — CHỮ ĐẸP HOÀNG QUẾ',
   'lien-he': 'Liên hệ — CHỮ ĐẸP HOÀNG QUẾ',
 };
 
@@ -560,6 +601,7 @@ export default function App() {
       pageNumber: number;
       tapVietPage?: TapVietPageData;
       tapToNetPage?: TapToNetPageData;
+      tiengAnhPage?: TiengAnhPageData;
     }[] = [{ key: 'p-1', pageNumber: 1 }];
 
     if (activeView === 'tap-viet' || activeView === 'bai-tap') {
@@ -610,9 +652,20 @@ export default function App() {
     } else if (activeView === 'tieng-anh') {
       pSize = tiengAnh.paperSize;
       const names = parseStudentNames(tiengAnh.studentNamesText);
-      if (names.length > 0) {
-        items = names.map((name, i) => ({ key: `en-${i}`, studentName: name, pageNumber: i + 1 }));
-      }
+      const targets: (string | undefined)[] = names.length > 0 ? names : [undefined];
+      const pages = paginateTiengAnh(tiengAnh);
+      const expanded: typeof items = [];
+      targets.forEach((studentName, sIdx) => {
+        pages.forEach((p) => {
+          expanded.push({
+            key: `en-${sIdx}-p${p.pageIndex}`,
+            studentName,
+            pageNumber: p.pageIndex + 1,
+            tiengAnhPage: p,
+          });
+        });
+      });
+      items = expanded;
     }
 
     return { paperSize: pSize, orientation: orient, pageItems: items };
@@ -691,7 +744,7 @@ export default function App() {
               <Home size={14} />
               Trang chủ
             </button>
-            {TOOLS.filter((t) => t.id !== 'tieng-anh').map((tool) => (
+            {TOOLS.map((tool) => (
               <button
                 key={tool.id}
                 type="button"
@@ -1233,7 +1286,7 @@ export default function App() {
                 <LuyenChuDepControls settings={luyenChuDep} onChange={setLuyenChuDep} />
               )}
               {activeView === 'tieng-anh' && (
-                <TiengAnhControls settings={tiengAnh} onChange={setTiengAnh} />
+                <EnglishExerciseControls settings={tiengAnh} onChange={setTiengAnh} />
               )}
             </div>
           </aside>
@@ -1348,6 +1401,7 @@ export default function App() {
                       <TiengAnhSvg
                         settings={tiengAnh}
                         studentName={item.studentName}
+                        pageData={item.tiengAnhPage}
                         svgId={`sheet-${item.key}`}
                       />
                     )}
