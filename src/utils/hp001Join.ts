@@ -159,8 +159,9 @@ const UPPER_BEFORE_E: Record<string, number> = {
 // o before e (all 6 tones)
 const O_BEFORE_E: number[] = [966, 319, 320, 356, 366, 367];
 
-// e after high-exit b / v / o -> high-entry e (970, 271, 280, 983, 984, 283)
+// e after high-exit b / v / o -> high-entry e (mid-word vs word-final without trailing stub)
 const E_AFTER_BVO: number[] = [970, 271, 280, 983, 984, 283];
+const E_AFTER_BVO_FINAL: number[] = [968, 574, 489, 490, 575, 576];
 
 // e after s (mid-word & final, all 6 tones — lsb=-195 welds directly into s's rsb=+115!)
 const E_AFTER_S_MID: number[] = [925, 384, 385, 386, 387, 388];
@@ -176,8 +177,9 @@ const E_HAT_CLEAN_AFTER_CONS: number[] = [322, 286, 987, 988, 287, 304];
 // ê after y / Y (and mid-height exit g, c, p, G) -> raised inner diagonal (472..477)
 const E_HAT_AFTER_Y: number[] = [472, 473, 474, 475, 476, 477];
 
-// ê after b / v (ngang, sắc, huyền, hỏi, ngã, nặng — verified in HP001_4_hang & 5_hang)
+// ê after b / v (mid-word vs word-final without trailing stub)
 const E_HAT_AFTER_BV: number[] = [313, 314, 478, 317, 985, 986];
+const E_HAT_AFTER_BV_FINAL: number[] = [579, 580, 478, 581, 582, 462];
 
 // ê after s (mid-word & final, all 6 tones)
 const E_HAT_AFTER_S_MID: number[] = [389, 390, 391, 392, 393, 394];
@@ -297,10 +299,23 @@ function transformWord(word: string, isBoldFont = false): string {
       continue;
     }
 
-    // 7b. v before round/oval vowels (va, và, văn, vâng, vo, vỏ, vô, vở...) -> clean high-exit v (957)
-    if (!cur.isCap && cur.base === 'v' && next && !next.isCap && V_ROUND_NEXT.has(next.base)) {
-      out.push(fromCodes(957));
-      continue;
+    // 7b. Contextual v joining (matching hoclieu.app):
+    //  - Before a/ă/â/o/ô/ơ/c/d/đ/g/q -> 553 (va, và, văn, vâng, vo, vở...)
+    //  - Before i/u/ư -> 555 (vui, vững, viết, vì...)
+    //  - Before e/ê -> 556 (vẻ, vẽ, về, vệ, vên...)
+    if (!cur.isCap && cur.base === 'v' && next && !next.isCap) {
+      if (V_ROUND_NEXT.has(next.base)) {
+        out.push(fromCodes(553));
+        continue;
+      }
+      if (next.base === 'i' || next.base === 'u' || next.base === 'ư') {
+        out.push(fromCodes(555));
+        continue;
+      }
+      if (E_GROUP.has(next.base)) {
+        out.push(fromCodes(556));
+        continue;
+      }
     }
 
     // 8. o before e (khoe, khỏe, xòe, xoè, khoẻ, loe...) -> o with inner loop (966 / 319..367)
@@ -470,8 +485,8 @@ function transformWord(word: string, isBoldFont = false): string {
     //    clean low-entry e (900/731/733/734/711/8722) with ZERO crossing bottom-left tick!
     if (!cur.isCap && cur.base === 'e' && prev) {
       if (!prev.isCap && (prev.base === 'b' || prev.base === 'v' || prev.base === 'o')) {
-        if (cur.tone === 0 && !next) {
-          out.push(fromCodes(968));
+        if (!next) {
+          out.push(fromCodes(E_AFTER_BVO_FINAL[cur.tone]));
         } else {
           out.push(fromCodes(E_AFTER_BVO[cur.tone]));
         }
@@ -496,7 +511,7 @@ function transformWord(word: string, isBoldFont = false): string {
     //    so xêm, xế, xên, xếch, đếm, mềm, mến, tên match xem & đem 100%!
     if (!cur.isCap && cur.base === 'ê' && prev) {
       if (!prev.isCap && (prev.base === 'b' || prev.base === 'v')) {
-        out.push(fromCodes(E_HAT_AFTER_BV[cur.tone]));
+        out.push(fromCodes(!next ? E_HAT_AFTER_BV_FINAL[cur.tone] : E_HAT_AFTER_BV[cur.tone]));
         continue;
       }
       if ((!prev.isCap && prev.base === 's') || ['B', 'T', 'X'].includes(prev.raw)) {
@@ -564,6 +579,12 @@ function transformWord(word: string, isBoldFont = false): string {
     // 20. Clean symmetric word-initial t before non-e/ê letters (ta, to, tu, từ, trà, trong...)
     if (!cur.isCap && cur.base === 't' && !prev) {
       out.push(fromCodes(455));
+      continue;
+    }
+
+    // 21. Word-final g after n / N (vang, vững, váng, bàng, sáng, tiếng...) -> 607
+    if (!cur.isCap && cur.base === 'g' && prev && prev.base === 'n' && !next) {
+      out.push(fromCodes(607));
       continue;
     }
 

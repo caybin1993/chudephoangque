@@ -15,7 +15,7 @@ export const FONT_OPTIONS: FontOption[] = [
     label: 'HP001 4 hàng (Chuẩn tiểu học)',
     family: "'HP001 4 Hang Normal', 'Playwrite VN', cursive",
     cssName: 'HP001 4 Hang Normal',
-    ttfUrl: './fonts/HP001_4_hang_normal.ttf',
+    ttfUrl: './fonts/HP001_4_hang_normal.ttf?v=3',
     note: 'Nét đều chuẩn vở 4 ô ly tiểu học',
   },
   {
@@ -23,7 +23,7 @@ export const FONT_OPTIONS: FontOption[] = [
     label: 'HP001 4 hàng (Nét đậm)',
     family: "'HP001 4 Hang Bold', 'Playwrite VN', cursive",
     cssName: 'HP001 4 Hang Bold',
-    ttfUrl: './fonts/HP001_4_hang_bold.ttf?v=2',
+    ttfUrl: './fonts/HP001_4_hang_bold.ttf?v=3',
     note: 'Nét đậm rõ ràng chuẩn vở 4 ô ly',
   },
   {
@@ -31,7 +31,7 @@ export const FONT_OPTIONS: FontOption[] = [
     label: 'HP001 5 hàng (Chuẩn tiểu học)',
     family: "'HP001 5 Hang Normal', 'Playwrite VN', cursive",
     cssName: 'HP001 5 Hang Normal',
-    ttfUrl: './fonts/HP001_5_hang_normal.ttf',
+    ttfUrl: './fonts/HP001_5_hang_normal.ttf?v=3',
     note: 'Nét đều chuẩn vở 5 ô ly tiểu học',
   },
   {
@@ -39,7 +39,7 @@ export const FONT_OPTIONS: FontOption[] = [
     label: 'HP001 5 hàng (Nét đậm)',
     family: "'HP001 5 Hang Bold', 'Playwrite VN', cursive",
     cssName: 'HP001 5 Hang Bold',
-    ttfUrl: './fonts/HP001_5_hang_bold.ttf?v=2',
+    ttfUrl: './fonts/HP001_5_hang_bold.ttf?v=3',
     note: 'Nét đậm rõ ràng chuẩn vở 5 ô ly',
   },
   {
@@ -47,7 +47,7 @@ export const FONT_OPTIONS: FontOption[] = [
     label: 'HP001 4 hàng (Có ô 1 ly)',
     family: "'HP001 4 Hang 1 O Ly', 'Playwrite VN', cursive",
     cssName: 'HP001 4 Hang 1 O Ly',
-    ttfUrl: './fonts/HP001_4_hang_1_o_ly.ttf?v=2',
+    ttfUrl: './fonts/HP001_4_hang_1_o_ly.ttf?v=3',
     note: 'Tích hợp sẵn khung 4 hàng 1 ô ly',
   },
   {
@@ -55,7 +55,7 @@ export const FONT_OPTIONS: FontOption[] = [
     label: 'HP001 4 hàng (Có ô 2 ly)',
     family: "'HP001 4 Hang 2 O Ly', 'Playwrite VN', cursive",
     cssName: 'HP001 4 Hang 2 O Ly',
-    ttfUrl: './fonts/HP001_4_hang_2_o_ly.ttf?v=2',
+    ttfUrl: './fonts/HP001_4_hang_2_o_ly.ttf?v=3',
     note: 'Tích hợp sẵn khung 4 hàng 2 ô ly',
   },
   {
@@ -63,7 +63,7 @@ export const FONT_OPTIONS: FontOption[] = [
     label: 'HP001 5 hàng (Có ô 1 ly)',
     family: "'HP001 5 Hang 1 O Ly', 'Playwrite VN', cursive",
     cssName: 'HP001 5 Hang 1 O Ly',
-    ttfUrl: './fonts/HP001_5_hang_1_o_ly.ttf?v=2',
+    ttfUrl: './fonts/HP001_5_hang_1_o_ly.ttf?v=3',
     note: 'Tích hợp sẵn khung 5 hàng 1 ô ly',
   },
   {
